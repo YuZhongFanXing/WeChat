@@ -74,7 +74,7 @@
     return null;
   }
 
-  function findTroubleshootingQuote(article) {
+  function findTroubleshootingQuote(article, quizQuotes) {
     let sectionLevel = 0;
 
     for (const block of article.children) {
@@ -83,12 +83,43 @@
         if (sectionLevel >= level) sectionLevel = 0;
         if (troubleshooting.test(block.textContent)) sectionLevel = level;
       }
-      if (sectionLevel && block.tagName === "BLOCKQUOTE" && normalizedText(block.textContent)) {
+      if (sectionLevel && block.tagName === "BLOCKQUOTE" && !quizQuotes.has(block) && normalizedText(block.textContent)) {
         return block;
       }
     }
 
     return null;
+  }
+
+  function quizMarker(quote, marker) {
+    const first = quote?.firstElementChild;
+    if (quote?.tagName !== "BLOCKQUOTE" || first?.tagName !== "P") return null;
+    return first.textContent.match(marker)?.[0] ?? null;
+  }
+
+  function findQuizzes(article) {
+    const quizzes = [];
+    for (const clue of article.querySelectorAll(":scope > blockquote")) {
+      const clueMarker = quizMarker(clue, /^\s*线索\s*[:：]\s*/);
+      if (!clueMarker) continue;
+      const answer = clue.nextElementSibling;
+      const answerMarker = quizMarker(answer, /^\s*答案\s*[:：]\s*/);
+      if (answerMarker) quizzes.push({ clue, clueMarker, answer, answerMarker });
+    }
+    return quizzes;
+  }
+
+  function removeQuizMarker(quote, marker) {
+    const paragraph = quote.firstElementChild;
+    const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    let remaining = marker.length;
+    while (remaining > 0 && walker.nextNode()) {
+      const text = walker.currentNode;
+      const consumed = Math.min(remaining, text.length);
+      text.deleteData(0, consumed);
+      remaining -= consumed;
+    }
+    if (!paragraph.textContent.trim() && !paragraph.querySelector("img")) paragraph.remove();
   }
 
   function normalizeImages(article) {
@@ -298,6 +329,62 @@
     quote.before(wrapper);
   }
 
+  function createQuizCover(colors, index) {
+    const paper = colors.paper || colors.background;
+    const tint = colors.teal || colors.accent;
+    const corner = colors.blush || colors.line;
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="wx-quiz-trigger" width="100%" height="100%" role="button" tabindex="0" aria-label="揭晓第 ${index} 张卡片" style="position:absolute;top:0;left:0;z-index:1;display:block;pointer-events:none;">
+      <g opacity="1">
+        <rect width="100%" height="100%" fill="${colors.panel}"></rect>
+        <rect x="5%" y="17%" width="90%" height="70%" rx="9" fill="${colors.line}"></rect>
+        <rect x="4%" y="13%" width="92%" height="70%" rx="9" fill="${tint}" opacity="0.4"></rect>
+        <rect x="3%" y="9%" width="94%" height="70%" rx="9" fill="${paper}" stroke="${colors.line}"></rect>
+        <rect x="43%" y="9%" width="14%" height="5" rx="2.5" fill="${corner}"></rect>
+        <text x="50%" y="48%" dy="0.3em" text-anchor="middle" fill="${colors.accent}" font-size="17" font-weight="700">点一下揭晓答案</text>
+        <rect class="wx-quiz-hit" width="100%" height="100%" fill="transparent" style="pointer-events:all;cursor:pointer;">
+          <animate attributeName="width" from="100%" to="0%" dur="0.01s" begin="click+0.45s" fill="freeze" restart="never"></animate>
+        </rect>
+        <animate attributeName="opacity" from="1" to="0" dur="0.44s" begin="click" fill="freeze" restart="never"></animate>
+      </g>
+    </svg>`;
+  }
+
+  function addQuizzes(quizzes, colors, staticMode) {
+    quizzes.forEach(({ clue, clueMarker, answer, answerMarker }, index) => {
+      removeQuizMarker(clue, clueMarker);
+      removeQuizMarker(answer, answerMarker);
+
+      const card = document.createElement("section");
+      card.className = "wx-quiz";
+      card.style.cssText = `box-sizing:border-box;margin:20px 0 24px;padding:13px 13px 14px;border:1px solid ${colors.line};border-radius:12px;background-color:${colors.panel};`;
+      clue.before(card);
+      card.append(clue);
+      clue.classList.add("wx-quiz-clue");
+      clue.style.cssText = "margin:0 0 10px;padding:0 3px;border:0;";
+      const clueLabel = document.createElement("strong");
+      clueLabel.textContent = "线索";
+      clueLabel.style.cssText = `display:block;margin:0 0 5px;color:${colors.accent};font-size:13px;`;
+      clue.prepend(clueLabel);
+
+      const panel = document.createElement("section");
+      panel.className = "wx-quiz-panel";
+      panel.style.cssText = "position:relative;overflow:hidden;border-radius:9px;";
+      card.append(panel);
+      panel.append(answer);
+      answer.classList.add("wx-quiz-answer");
+      answer.style.cssText = `box-sizing:border-box;margin:0;padding:13px 15px;border:1px solid ${colors.line};border-radius:9px;background-color:${colors.paper || colors.background};`;
+      const answerLabel = document.createElement("strong");
+      answerLabel.textContent = "答案";
+      answerLabel.style.cssText = clueLabel.style.cssText;
+      answer.prepend(answerLabel);
+
+      if (!staticMode) {
+        answer.style.minHeight = "105px";
+        panel.insertAdjacentHTML("beforeend", createQuizCover(colors, index + 1));
+      }
+    });
+  }
+
   function applyTheme(article, styles) {
     for (const [selector, css] of Object.entries(styles)) {
       const elements = article.matches(selector) ? [article] : [];
@@ -343,11 +430,14 @@
     const externalImageCount = normalizeImages(article);
     const plain = plainText(article).replace(/^\n+|\n+$/g, "");
     const flow = findFlow(article);
-    const quote = findTroubleshootingQuote(article);
+    const quizzes = findQuizzes(article);
+    const quizQuotes = new Set(quizzes.flatMap(({ clue, answer }) => [clue, answer]));
+    const quote = findTroubleshootingQuote(article, quizQuotes);
     if (flow) addFlow(flow, colors, staticMode);
     if (quote) addReveal(quote, colors, staticMode);
     if (theme.headingDecoration) addHeadingDecoration(article);
     applyTheme(article, theme.styles);
+    addQuizzes(quizzes, colors, staticMode);
 
     if (flow && !staticMode) addStepSwipe(flow, colors);
     const imageSwipes = staticMode ? 0 : addImageSwipes(article, colors);
@@ -359,7 +449,9 @@
       effects: {
         flow: Boolean(flow && !staticMode),
         reveal: Boolean(quote && !staticMode),
-        swipe: Boolean(!staticMode && (flow || imageSwipes))
+        swipe: Boolean(!staticMode && (flow || imageSwipes)),
+        quiz: !staticMode && quizzes.length > 0,
+        quizCount: quizzes.length
       },
       externalImageCount
     };

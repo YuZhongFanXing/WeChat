@@ -39,7 +39,7 @@
     const hasBody = Boolean(preview.textContent.trim() || preview.querySelector('img,hr,svg'));
     byId('empty').hidden = hasBody || Boolean(current.title);
     copyBody.disabled = !hasBody;
-    replay.hidden = !current.effects.flow && !current.effects.reveal;
+    replay.hidden = !current.effects.flow && !current.effects.reveal && !current.effects.quiz;
     imageNote.hidden = !current.externalImageCount;
     imageNote.textContent = current.externalImageCount
       ? `正文有 ${current.externalImageCount} 张网络图片。粘贴后请用手机预览确认图片。`
@@ -172,6 +172,12 @@
     ++importRun;
     render();
   });
+  preview.addEventListener('keydown', (event) => {
+    const trigger = event.target.closest('.wx-quiz-trigger');
+    if (!trigger || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    trigger.querySelector('.wx-quiz-hit').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
   staticMode.addEventListener('change', render);
   replay.addEventListener('click', render);
   byId('loadSample').addEventListener('click', () => {
@@ -179,6 +185,13 @@
     source.value = window.sampleMarkdown;
     importStatus.textContent = '已载入样稿。可以粘贴自己的原稿，或拖入 .md 文件。';
     render();
+  });
+
+  byId('loadQuiz').addEventListener('click', () => {
+    ++importRun;
+    source.value = window.quizMarkdown;
+    importStatus.textContent = '已载入猜图样稿。按「线索」和「答案」的格式填写自己的内容。';
+    chooseTheme('riddle');
   });
 
   source.value = window.sampleMarkdown;

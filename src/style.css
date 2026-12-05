@@ -72,6 +72,7 @@ a { color: inherit; }
 .panel-header h2 span { margin-left: 5px; color: var(--muted); font: 11px/1 "IBM Plex Mono", Consolas, monospace; }
 .subtle { border-color: var(--line); }
 .subtle:hover, .text-button:hover { background: var(--lavender); }
+.sample-buttons { display: flex; gap: 5px; }
 .import-status, .status { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .import-status { padding: 1px 18px 12px; }
 .editor.dragging { outline: 2px dashed #8654e3; outline-offset: 3px; background: #f4eaff; }
@@ -111,5 +112,6 @@ a { color: inherit; }
   .panel-header { padding-inline: 12px; gap: 6px; }
   .controls { padding-inline: 10px; }
   .panel-header h2 { font-size: 14px; }
+  .sample-buttons .button { padding-inline: 7px; font-size: 12px; }
   .stage { padding: 10px 4px; }
 }

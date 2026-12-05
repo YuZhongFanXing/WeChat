@@ -62,6 +62,12 @@
     panel: "#F1F8FC", line: "#DCE7EE", background: "#FFFFFF", deep: "#086A9C",
     soft: "#A6DFF9", codeBackground: "#282C34", codeInk: "#EBEEF4",
   };
+  const riddle = {
+    accent: "#07645F", secondary: "#25B4AA", ink: "#262B2A", muted: "#526864",
+    panel: "#EEF9F8", line: "#87DADA", background: "#FFFFFF", paper: "#FFFFFF",
+    deep: "#144740", soft: "#DBF1EE", teal: "#25B4AA", blush: "#FFB2BE", lime: "#8EC965",
+    codeBackground: "#183532", codeInk: "#ECFBF7",
+  };
   const aurora = {
     accent: "#274FBD", secondary: "#AE245F", ink: "#222B49", muted: "#576381",
     panel: "#EBF1FF", line: "#D1DAF2", background: "#F9FAFF",
@@ -84,6 +90,7 @@
   };
 
   const gridBlueStyles = common(gridBlue, chineseSerif);
+  const riddleStyles = common(riddle);
   const auroraStyles = common(aurora);
   const citrusStyles = common(citrus);
   const jadeStyles = common(jade, serif);
@@ -117,7 +124,8 @@
         ".wx-heading-icon": `display: inline-block; box-sizing: border-box; width: 20px; height: 19px;
           margin-right: 7px; border: 1px solid ${gridBlue.secondary}; border-radius: 3px;
           color: ${gridBlue.accent}; background-color: #F5FBFF; font-family: ${mono};
-          font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; vertical-align: 2px;`,
+          font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; vertical-align: 2px;
+          letter-spacing: 0; white-space: nowrap; overflow-wrap: normal;`,
         ".wx-heading-rail": `display: block; width: 66%; height: 6px; margin: 0 0 0 auto;
           border-radius: 6px 0 0 0; background-color: ${gridBlue.soft};`,
         p: `${gridBlueStyles.p} margin-bottom: 17px; line-height: 1.92;`,
@@ -126,6 +134,35 @@
         code: `${gridBlueStyles.code} background-color: #F0F1F4;`,
         "pre strong": "color: inherit;",
         pre: `${gridBlueStyles.pre} border: 1px solid #343B46; border-radius: 8px;`,
+      },
+    },
+    riddle: {
+      name: "青绿猜图",
+      swatch: "linear-gradient(135deg, #EEF9F8 0%, #87DADA 52%, #25B4AA 100%)",
+      colors: riddle,
+      styles: {
+        ...riddleStyles,
+        ".wechat-article": `${riddleStyles[".wechat-article"]}
+          padding: 20px 13px 29px; font-size: 15px; font-weight: 400; line-height: 1.95;
+          letter-spacing: 0.04em;`,
+        h1: `${riddleStyles.h1} padding: 15px 13px 17px; border: 1px solid ${riddle.line};
+          border-top: 4px solid ${riddle.teal}; border-radius: 2px 12px 2px 2px;
+          box-shadow: 5px 5px 0 ${riddle.soft}; background-color: ${riddle.paper}; color: ${riddle.deep};
+          font-size: 29px; letter-spacing: 0.015em;`,
+        h2: `${riddleStyles.h2} padding: 6px 13px 7px; border: 1px solid ${riddle.line};
+          border-left: 4px solid ${riddle.teal}; border-radius: 3px 15px 15px 3px;
+          background-color: ${riddle.panel}; color: ${riddle.deep}; font-size: 20px; letter-spacing: 0.035em;`,
+        p: `${riddleStyles.p} font-size: 15px; font-weight: 400; line-height: 1.95;`,
+        "ol, ul": `${riddleStyles["ol, ul"]} font-size: 15px;`,
+        li: `${riddleStyles.li} line-height: 1.87;`,
+        blockquote: `${riddleStyles.blockquote} border: 1px solid ${riddle.line};
+          border-radius: 2px; box-shadow: 5px 5px 0 ${riddle.soft}; background-color: ${riddle.paper};`,
+        "blockquote strong": `color: ${riddle.accent};`,
+        ".wx-image": `${riddleStyles[".wx-image"]} padding: 5px; border: 1px solid ${riddle.line};
+          border-radius: 3px; background-color: ${riddle.paper};`,
+        img: `${riddleStyles.img} border-radius: 1px;`,
+        hr: `${riddleStyles.hr} width: 58%; margin-right: auto; margin-left: auto;
+          border-top: 2px dotted ${riddle.teal};`,
       },
     },
     aurora: {
