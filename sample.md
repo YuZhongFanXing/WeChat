@@ -19,7 +19,9 @@ Get-ChildItem
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-服务启动后，让这个 PowerShell 窗口保持打开。想改端口或指定目录，可以查 [Python 的 http.server 文档](https://docs.python.org/zh-cn/3/library/http.server.html#command-line-interface)。
+> 预览时请保持这个 PowerShell 窗口打开，关掉窗口也会停止本地服务。
+
+想改端口或指定目录，可以查 [Python 的 http.server 文档](https://docs.python.org/zh-cn/3/library/http.server.html#command-line-interface)。
 
 ## 3. 打开浏览器
 

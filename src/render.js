@@ -3,6 +3,7 @@
 
   const headingSelector = "h1, h2, h3, h4, h5, h6";
   const troubleshooting = /排查|排障|排错|故障|常见问题|踩坑|疑难|troubleshoot|faq|debug/i;
+  const illustrationBase = "https://yuzhongfanxing.github.io/WeChat/assets/";
   const markdownParser = window.markdownit({ html: false });
   const validateMarkdownLink = markdownParser.validateLink.bind(markdownParser);
   markdownParser.validateLink = (url) =>
@@ -158,8 +159,6 @@
       }
       paragraph.replaceWith(figures);
     }
-
-    return article.querySelectorAll("img").length;
   }
 
   function makeSwipeSection(label, count, colors) {
@@ -488,6 +487,51 @@
     }
   }
 
+  function boyIllustration(pose, width) {
+    const image = document.createElement("img");
+    image.className = "wx-boy-illustration";
+    image.src = illustrationBase + "boy-" + pose + ".png";
+    image.alt = "";
+    image.width = width;
+    return image;
+  }
+
+  function addBoyAside(paragraph, pose, width) {
+    if (!paragraph?.textContent.trim()) return;
+    paragraph.classList.add("wx-boy-aside");
+    paragraph.prepend(boyIllustration(pose, width));
+  }
+
+  function addBoyIllustrations(article, quote, quizzes, quizQuotes) {
+    const heading = article.querySelector(":scope > h2");
+    if (heading) {
+      const rail = heading.querySelector(".wx-heading-rail");
+      const row = document.createElement("span");
+      row.className = "wx-boy-heading-row";
+      const text = document.createElement("span");
+      text.className = "wx-boy-heading-text";
+      text.append(...Array.from(heading.childNodes).filter((node) => node !== rail));
+      const sticker = document.createElement("span");
+      sticker.className = "wx-boy-heading-sticker";
+      sticker.append(boyIllustration("coding", 70));
+      row.append(text, sticker);
+      heading.insertBefore(row, rail);
+    } else {
+      addBoyAside(article.querySelector(":scope > p"), "coding", 62);
+    }
+
+    const note = Array.from(article.querySelectorAll(":scope > blockquote"))
+      .find((candidate) => candidate !== quote && !quizQuotes.has(candidate) && candidate.querySelector("p")?.textContent.trim());
+    addBoyAside(note?.querySelector("p"), "idea", 46);
+    addBoyAside(quote?.querySelector("p"), "thinking", 48);
+
+    if (quizzes.length) {
+      const { clue, answer } = quizzes[0];
+      addBoyAside(clue.querySelector("p"), "thinking", 48);
+      addBoyAside(answer.querySelector("p"), "cheer", 54);
+    }
+  }
+
   function addCodeWindows(article) {
     for (const pre of article.querySelectorAll("pre")) {
       if (!pre.textContent.trim()) continue;
@@ -522,7 +566,7 @@
     const title = titleHeading ? normalizedText(titleHeading.textContent) : "";
     if (title) titleHeading.remove();
 
-    const externalImageCount = normalizeImages(article);
+    normalizeImages(article);
     const plain = plainText(article).replace(/^\n+|\n+$/g, "");
     const flow = findFlow(article, themeKey === "gridBlue");
     const quizzes = findQuizzes(article);
@@ -532,6 +576,7 @@
     if (quote) addReveal(quote, colors, staticMode);
     if (theme.headingDecoration) addHeadingDecoration(article, colors);
     if (theme.codeWindow) addCodeWindows(article);
+    if (theme.boyIllustrations) addBoyIllustrations(article, quote, quizzes, quizQuotes);
     applyTheme(article, theme.styles);
     addQuizzes(quizzes, colors, staticMode);
 
@@ -552,7 +597,7 @@
         quiz: !staticMode && quizzes.length > 0,
         quizCount: quizzes.length
       },
-      externalImageCount
+      externalImageCount: article.querySelectorAll("img").length
     };
   };
 })();

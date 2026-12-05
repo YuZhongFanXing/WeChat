@@ -40,7 +40,7 @@
     preview.innerHTML = current.html;
     if (location.protocol === 'file:') {
       for (const image of preview.querySelectorAll('img')) {
-        const bundled = image.src.match(/^https:\/\/yuzhongfanxing\.github\.io\/WeChat\/assets\/(preview-before|preview-after|quiz-clue|quiz-answer)\.png$/);
+        const bundled = image.src.match(/^https:\/\/yuzhongfanxing\.github\.io\/WeChat\/assets\/(preview-(?:before|after)|quiz-(?:clue|answer)|boy-(?:coding|idea|thinking|cheer))\.png$/);
         if (bundled) image.src = new URL(`./assets/${bundled[1]}.png`, location.href);
       }
     }

@@ -115,6 +115,7 @@
       swatch: "linear-gradient(140deg, #DDF2FD 0%, #FFFFFF 56%, #36B5F3 100%)",
       headingDecoration: true,
       codeWindow: true,
+      boyIllustrations: true,
       paperStyles: gridBluePaper,
       colors: gridBlue,
       styles: {
@@ -133,6 +134,12 @@
           margin-right: 6px; line-height: 1; vertical-align: -1px;`,
         ".wx-heading-rail": `display: block; box-sizing: border-box; width: 65%; height: 11px;
           margin: -6px 0 0 auto; border-radius: 7px 0 0 0; background-color: rgba(64, 184, 250, 0.5);`,
+        ".wx-boy-heading-row": "display: table; width: 100%; table-layout: fixed;",
+        ".wx-boy-heading-text": "display: table-cell; vertical-align: bottom; padding: 0 6px 5px 0;",
+        ".wx-boy-heading-sticker": "display: table-cell; width: 75px; vertical-align: bottom; padding: 0 4px 4px 0;",
+        "img.wx-boy-illustration": "display: block; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none;",
+        ".wx-boy-aside": "overflow: hidden;",
+        ".wx-boy-aside img.wx-boy-illustration": "float: right; max-width: 26%; margin: 1px 0 1px 9px;",
         p: `${gridBlueStyles.p} margin-bottom: 19px; font-size: 17px; line-height: 1.72;`,
         "ol, ul": `${gridBlueStyles["ol, ul"]} font-size: 17px;`,
         li: `${gridBlueStyles.li} line-height: 1.86;`,
