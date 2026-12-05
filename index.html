@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="导入 Markdown，为微信公众号推文套用主题、动效和横滑卡片。">
+  <title>公众号排版工作台</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script defer src="./vendor/markdown-it.umd.min.js"></script>
+  <script defer src="./src/themes.js"></script>
+  <script defer src="./src/render.js"></script>
+  <script defer src="./src/sample.js"></script>
+  <script defer src="./src/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a href="./" class="brand"><span class="brand-mark" aria-hidden="true">✦</span>公众号排版工作台</a>
+      <a class="repo-link" href="https://github.com/YuZhongFanXing/WeChat">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-orbit" aria-hidden="true"></div>
+      <div class="hero-body">
+        <h1 id="hero-title">把 Markdown<br>排成一篇<span>好看的推文</span></h1>
+        <p>导入原稿，挑一套主题，整篇复制到微信公众号。</p>
+        <button class="button import-button" type="button" id="openImport">导入 Markdown <span aria-hidden="true">↗</span></button>
+        <input id="importFile" class="visually-hidden" type="file" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" tabindex="-1" aria-label="选择 Markdown 文件">
+      </div>
+    </section>
+    <div class="workspace">
+      <section id="dropZone" class="panel editor" aria-labelledby="sourceLabel">
+        <div class="panel-header"><h2 id="sourceLabel"><label for="source">Markdown 原稿</label></h2><button class="button subtle" type="button" id="loadSample">载入样稿</button></div>
+        <p id="importStatus" class="import-status" role="status">在这里粘贴 Markdown，或拖入 .md 文件。</p>
+        <textarea id="source" aria-describedby="importStatus" spellcheck="false" placeholder="在这里粘贴 Markdown"></textarea>
+      </section>
+      <section class="panel preview" aria-labelledby="previewLabel">
+        <div class="panel-header preview-head">
+          <h2 id="previewLabel">手机预览 <span>375 px</span></h2>
+          <button class="button copy-button" type="button" id="copyBody">复制公众号正文</button>
+        </div>
+        <div class="controls">
+          <div class="themes" id="themeChoices" role="group" aria-label="文章主题"></div>
+          <div class="preview-options">
+            <label class="static-mode"><input id="staticMode" type="checkbox">静态版</label>
+            <button class="button text-button" type="button" id="replayEffects" hidden>重播动效</button>
+            <button class="button text-button" type="button" id="copyTitle" hidden>复制标题</button>
+          </div>
+          <p id="status" class="status" role="status" hidden></p>
+          <p id="imageNote" class="status" hidden></p>
+        </div>
+        <div class="stage">
+          <div class="phone" id="paper">
+            <header class="article-heading" id="articleHeading" hidden><h2 id="articleTitle"></h2></header>
+            <div id="articlePreview"></div>
+            <p class="preview-empty" id="empty" hidden>导入或粘贴 Markdown，预览会出现在这里。</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
