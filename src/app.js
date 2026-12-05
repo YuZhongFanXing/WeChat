@@ -17,7 +17,7 @@
   const imageNote = byId('imageNote');
   const themeChoices = byId('themeChoices');
   const themes = window.articleThemes;
-  let themeKey = 'aurora';
+  let themeKey = 'gridBlue';
   let current;
   let pendingSelection;
   let importRun = 0;

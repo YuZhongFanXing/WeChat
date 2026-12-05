@@ -1,6 +1,7 @@
 (() => {
   const sans = 'Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
   const serif = '"Instrument Serif", "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif';
+  const chineseSerif = '"Noto Serif CJK SC", "Songti SC", SimSun, Georgia, serif';
   const mono = '"IBM Plex Mono", Consolas, "Liberation Mono", "Courier New", monospace';
 
   function common(colors, titleFont = sans) {
@@ -56,6 +57,11 @@
     codeBackground: "#101227", codeInk: "#D7FFEA",
   };
 
+  const gridBlue = {
+    accent: "#126DA4", secondary: "#36B5F3", ink: "#38383D", muted: "#64636B",
+    panel: "#F1F8FC", line: "#DCE7EE", background: "#FFFFFF", deep: "#086A9C",
+    soft: "#A6DFF9", codeBackground: "#282C34", codeInk: "#EBEEF4",
+  };
   const aurora = {
     accent: "#274FBD", secondary: "#AE245F", ink: "#222B49", muted: "#576381",
     panel: "#EBF1FF", line: "#D1DAF2", background: "#F9FAFF",
@@ -77,6 +83,7 @@
     deep: "#432A69", soft: "#F7E5F0", codeBackground: "#271A41", codeInk: "#F4E8FF",
   };
 
+  const gridBlueStyles = common(gridBlue, chineseSerif);
   const auroraStyles = common(aurora);
   const citrusStyles = common(citrus);
   const jadeStyles = common(jade, serif);
@@ -92,6 +99,35 @@
   const violetBanner = "122deg, #442868 0%, #633277 56%, #8A3270 100%";
 
   window.articleThemes = {
+    gridBlue: {
+      name: "全栈蓝 · 方格纸",
+      swatch: "linear-gradient(140deg, #DDF2FD 0%, #FFFFFF 56%, #36B5F3 100%)",
+      headingDecoration: true,
+      colors: gridBlue,
+      styles: {
+        ...gridBlueStyles,
+        ".wechat-article": `${gridBlueStyles[".wechat-article"]}
+          font-family: ${chineseSerif}; line-height: 1.92; letter-spacing: 0.01em;
+          background-image: linear-gradient(to right, #F1EFF3 1px, transparent 1px),
+            linear-gradient(to bottom, #F1EFF3 1px, transparent 1px);
+          background-size: 25px 25px;`,
+        h1: `${gridBlueStyles.h1} color: #1686B9; font-weight: 700; letter-spacing: 0; line-height: 1.33;`,
+        h2: `${gridBlueStyles.h2} margin-top: 32px; margin-bottom: 16px; padding-bottom: 0;
+          border-bottom: 4px solid ${gridBlue.secondary}; color: #1686B9;`,
+        ".wx-heading-icon": `display: inline-block; box-sizing: border-box; width: 20px; height: 19px;
+          margin-right: 7px; border: 1px solid ${gridBlue.secondary}; border-radius: 3px;
+          color: ${gridBlue.accent}; background-color: #F5FBFF; font-family: ${mono};
+          font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; vertical-align: 2px;`,
+        ".wx-heading-rail": `display: block; width: 66%; height: 6px; margin: 0 0 0 auto;
+          border-radius: 6px 0 0 0; background-color: ${gridBlue.soft};`,
+        p: `${gridBlueStyles.p} margin-bottom: 17px; line-height: 1.92;`,
+        li: `${gridBlueStyles.li} line-height: 1.86;`,
+        strong: `color: ${gridBlue.deep}; font-weight: 700;`,
+        code: `${gridBlueStyles.code} background-color: #F0F1F4;`,
+        "pre strong": "color: inherit;",
+        pre: `${gridBlueStyles.pre} border: 1px solid #343B46; border-radius: 8px;`,
+      },
+    },
     aurora: {
       name: "极光蓝粉",
       swatch: `linear-gradient(${auroraBanner})`,

@@ -310,6 +310,21 @@
     }
   }
 
+  function addHeadingDecoration(article) {
+    for (const heading of article.querySelectorAll("h2")) {
+      const icon = document.createElement("span");
+      icon.className = "wx-heading-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "</>";
+
+      const rail = document.createElement("span");
+      rail.className = "wx-heading-rail";
+      rail.setAttribute("aria-hidden", "true");
+      heading.prepend(icon);
+      heading.append(rail);
+    }
+  }
+
   window.renderArticle = function renderArticle(markdown, themeKey, staticMode = false) {
     const themes = window.articleThemes;
     const theme = themes[themeKey] || Object.values(themes)[0];
@@ -331,6 +346,7 @@
     const quote = findTroubleshootingQuote(article);
     if (flow) addFlow(flow, colors, staticMode);
     if (quote) addReveal(quote, colors, staticMode);
+    if (theme.headingDecoration) addHeadingDecoration(article);
     applyTheme(article, theme.styles);
 
     if (flow && !staticMode) addStepSwipe(flow, colors);
