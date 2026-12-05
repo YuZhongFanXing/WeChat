@@ -60,9 +60,16 @@
     return normalizedText((paragraph?.tagName === "P" ? paragraph : label).textContent);
   }
 
-  function findFlow(article) {
+  function findFlow(article, requiresHeading) {
+    let flowSectionLevel = 0;
+
     for (const block of article.children) {
-      if (block.tagName !== "OL") continue;
+      if (requiresHeading && block.matches(headingSelector)) {
+        const level = Number(block.tagName[1]);
+        if (flowSectionLevel >= level) flowSectionLevel = 0;
+        if (normalizedText(block.textContent).includes("流程演示")) flowSectionLevel = level;
+      }
+      if (block.tagName !== "OL" || (requiresHeading && !flowSectionLevel)) continue;
       const steps = Array.from(block.children).filter((item) => item.tagName === "LI");
       if (steps.length < 3 || steps.length > 5) continue;
 
@@ -189,6 +196,61 @@
     for (const step of flow.steps) {
       step.style.cssText += ";padding:14px 15px;list-style-position:inside;border:1px solid " + colors.line + ";border-radius:10px;background-color:" + colors.panel + ";";
     }
+  }
+
+  function comparisonCaption(figure, label) {
+    if (!figure?.matches("figure.wx-image")) return null;
+    const caption = figure.querySelector("figcaption");
+    const match = caption?.textContent.match(label);
+    return match ? { figure, caption, description: match[1]?.trim() || "" } : null;
+  }
+
+  function addImageComparisons(article, colors, staticMode) {
+    const pairs = [];
+    for (const figure of article.querySelectorAll(":scope > figure.wx-image")) {
+      const before = comparisonCaption(figure, /^(?:改前|修改前|前|before)\s*(?:[:：]\s*(.*))?$/i);
+      if (!before) continue;
+      const after = comparisonCaption(figure.nextElementSibling, /^(?:改后|修改后|后|after)\s*(?:[:：]\s*(.*))?$/i);
+      if (after) pairs.push([before, after]);
+    }
+
+    for (const pair of pairs) {
+      const section = document.createElement("section");
+      section.className = "wx-comparison";
+      section.setAttribute("role", "region");
+      section.setAttribute("aria-label", "改前改后对照");
+      section.style.cssText = "box-sizing:border-box;max-width:100%;min-width:0;margin:20px 0 22px;";
+
+      const track = document.createElement("section");
+      track.className = "wx-comparison-track";
+      pair[0].figure.before(section);
+      section.append(track);
+      track.append(...pair.map(({ figure }) => figure));
+
+      pair.forEach(({ figure, caption, description }, index) => {
+        const label = document.createElement("strong");
+        label.textContent = index === 0 ? "改前" : "改后";
+        const labelColor = index === 0 ? colors.muted : colors.accent;
+        const badgeColor = index === 0 ? colors.panel : colors.soft || colors.panel;
+        label.style.cssText = "display:inline-block;padding:2px 7px;margin-right:6px;border-radius:4px;font-size:12px;color:" + labelColor + ";background-color:" + badgeColor + ";";
+        caption.replaceChildren(label, document.createTextNode(description ? " " + description : ""));
+        caption.style.cssText += ";margin:0 0 8px;text-align:left;color:" + colors.muted + ";";
+        figure.prepend(caption);
+        figure.classList.add("wx-comparison-state");
+        figure.style.cssText += ";box-sizing:border-box;padding:10px;border:1px solid " + colors.line + ";border-radius:9px;background-color:" + colors.background + ";";
+        figure.querySelector("img").style.width = "100%";
+      });
+
+      if (!staticMode) {
+        const hint = document.createElement("p");
+        hint.textContent = "左右滑动比较 ›";
+        hint.style.cssText = "margin:0 0 7px;font-size:12px;line-height:1.5;text-align:right;color:" + colors.muted + ";";
+        section.prepend(hint);
+        enableSwipe(track, pair.map(({ figure }) => figure));
+        track.style.scrollSnapType = "x mandatory";
+      }
+    }
+    return pairs.length;
   }
 
   function addImageSwipes(article, colors) {
@@ -339,12 +401,17 @@
         <rect x="5%" y="17%" width="90%" height="70%" rx="9" fill="${colors.line}"></rect>
         <rect x="4%" y="13%" width="92%" height="70%" rx="9" fill="${tint}" opacity="0.4"></rect>
         <rect x="3%" y="9%" width="94%" height="70%" rx="9" fill="${paper}" stroke="${colors.line}"></rect>
-        <rect x="43%" y="9%" width="14%" height="5" rx="2.5" fill="${corner}"></rect>
-        <text x="50%" y="48%" dy="0.3em" text-anchor="middle" fill="${colors.accent}" font-size="17" font-weight="700">点一下揭晓答案</text>
+      <rect x="43%" y="9%" width="14%" height="5" rx="2.5" fill="${corner}"></rect>
+      <text x="50%" y="45%" dy="0.3em" text-anchor="middle" fill="${colors.accent}" font-size="17" font-weight="700">点一下揭晓答案</text>
+      <g opacity="0">
+        <rect x="42%" y="62%" width="16%" height="3" rx="1.5" fill="${tint}"></rect>
+        <animate attributeName="opacity" values="0;1;1" keyTimes="0;0.6;1" dur="0.3s" begin="click" fill="freeze" restart="never"></animate>
         <rect class="wx-quiz-hit" width="100%" height="100%" fill="transparent" style="pointer-events:all;cursor:pointer;">
-          <animate attributeName="width" from="100%" to="0%" dur="0.01s" begin="click+0.45s" fill="freeze" restart="never"></animate>
+          <animate attributeName="width" values="100%;100%;0%" keyTimes="0;0.97;1" dur="0.72s" begin="click" fill="freeze" restart="never"></animate>
         </rect>
-        <animate attributeName="opacity" from="1" to="0" dur="0.44s" begin="click" fill="freeze" restart="never"></animate>
+      </g>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -24" keyTimes="0;0.42;1" dur="0.72s" begin="click" fill="freeze" restart="never"></animateTransform>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.42;1" dur="0.72s" begin="click" fill="freeze" restart="never"></animate>
       </g>
     </svg>`;
   }
@@ -397,18 +464,46 @@
     }
   }
 
-  function addHeadingDecoration(article) {
+  function addHeadingDecoration(article, colors) {
     for (const heading of article.querySelectorAll("h2")) {
-      const icon = document.createElement("span");
-      icon.className = "wx-heading-icon";
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("class", "wx-heading-icon");
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = "</>";
+      icon.setAttribute("viewBox", "0 0 24 22");
+      icon.setAttribute("width", "24");
+      icon.setAttribute("height", "22");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", colors.secondary || colors.accent);
+      icon.setAttribute("stroke-width", "1.5");
+      icon.setAttribute("stroke-linecap", "round");
+      icon.setAttribute("stroke-linejoin", "round");
+      icon.innerHTML = '<rect x="1.5" y="2.5" width="21" height="17" rx="2.8"></rect>' +
+        '<path d="M2 7.5h20M5 5h.1m2 0h.1m2 0h.1M9 10.5l-3 2.5 3 2.5m6-5 3 2.5-3 2.5m-2-5.5-2 6"></path>';
 
       const rail = document.createElement("span");
       rail.className = "wx-heading-rail";
       rail.setAttribute("aria-hidden", "true");
       heading.prepend(icon);
       heading.append(rail);
+    }
+  }
+
+  function addCodeWindows(article) {
+    for (const pre of article.querySelectorAll("pre")) {
+      if (!pre.textContent.trim()) continue;
+
+      const frame = document.createElement("section");
+      frame.className = "wx-code-frame";
+      const windowBar = document.createElement("span");
+      windowBar.className = "wx-code-window";
+      windowBar.setAttribute("aria-hidden", "true");
+      for (let index = 0; index < 3; index += 1) {
+        const dot = document.createElement("span");
+        dot.className = "wx-code-dot";
+        windowBar.append(dot);
+      }
+      pre.before(frame);
+      frame.append(windowBar, pre);
     }
   }
 
@@ -429,17 +524,19 @@
 
     const externalImageCount = normalizeImages(article);
     const plain = plainText(article).replace(/^\n+|\n+$/g, "");
-    const flow = findFlow(article);
+    const flow = findFlow(article, themeKey === "gridBlue");
     const quizzes = findQuizzes(article);
     const quizQuotes = new Set(quizzes.flatMap(({ clue, answer }) => [clue, answer]));
     const quote = findTroubleshootingQuote(article, quizQuotes);
     if (flow) addFlow(flow, colors, staticMode);
     if (quote) addReveal(quote, colors, staticMode);
-    if (theme.headingDecoration) addHeadingDecoration(article);
+    if (theme.headingDecoration) addHeadingDecoration(article, colors);
+    if (theme.codeWindow) addCodeWindows(article);
     applyTheme(article, theme.styles);
     addQuizzes(quizzes, colors, staticMode);
 
     if (flow && !staticMode) addStepSwipe(flow, colors);
+    const comparisons = addImageComparisons(article, colors, staticMode);
     const imageSwipes = staticMode ? 0 : addImageSwipes(article, colors);
 
     return {
@@ -449,7 +546,9 @@
       effects: {
         flow: Boolean(flow && !staticMode),
         reveal: Boolean(quote && !staticMode),
-        swipe: Boolean(!staticMode && (flow || imageSwipes)),
+        swipe: Boolean(!staticMode && (flow || comparisons || imageSwipes)),
+        comparison: !staticMode && comparisons > 0,
+        comparisonCount: comparisons,
         quiz: !staticMode && quizzes.length > 0,
         quizCount: quizzes.length
       },

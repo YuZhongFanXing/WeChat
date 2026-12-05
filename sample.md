@@ -1,53 +1,52 @@
 # 在 Windows 启动本地网页并排查端口占用
 
-改完一页 HTML，想在浏览器里看效果？用 Python 启一个只监听本机的静态服务器，就能从 PowerShell 打开预览。
+## 1. 进入网页目录
 
-## 预览流程
-
-1. 进入网页目录
-2. 启动本地服务
-3. 打开浏览器
-
-## 进入网页目录
-
-在 PowerShell 中切换到存放 `index.html` 的目录。把示例路径替换为你自己的项目路径。
+手头有一个 HTML 页面，想先在浏览器里看看效果，可以在项目目录里开一个本地服务。打开 PowerShell，用 `Set-Location` 切到存放 `index.html` 的文件夹。下面的路径换成你的项目路径。
 
 ```powershell
 Set-Location 'C:\Projects\demo'
 Get-ChildItem
 ```
 
-> 启动前确认目录里有 `index.html`。如果没有首页，浏览器可能显示目录列表。
+用 `Get-ChildItem` 确认文件名和位置。Python 启动后会从当前目录提供文件。如果浏览器里出现一列文件名，通常是启动目录里找不到首页。
 
-## 启动本地服务
+## 2. 启动本地服务
 
-电脑需要已安装 Python 3。用下面的命令把服务绑定到 `127.0.0.1`，只允许本机访问。启动后让这个窗口继续运行。
+如果电脑已经装了 Python 3，运行下面这一行。`--bind 127.0.0.1` 让服务只监听本机，适合预览还在改的页面。
 
 ```powershell
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-## 打开浏览器
+服务启动后，让这个 PowerShell 窗口保持打开。想改端口或指定目录，可以查 [Python 的 http.server 文档](https://docs.python.org/zh-cn/3/library/http.server.html#command-line-interface)。
 
-另开一个 PowerShell 窗口，使用默认浏览器打开预览。查看完成后，回到运行服务的窗口按 `Ctrl+C` 结束服务。
+## 3. 打开浏览器
+
+在地址栏输入 `http://127.0.0.1:8000/`，或另开一个 PowerShell 窗口运行下面的命令。改完文件，刷新浏览器就能看到新的效果。
 
 ```powershell
 Start-Process 'http://127.0.0.1:8000/'
 ```
 
+![浏览器打开了项目目录中的 index.html](https://yuzhongfanxing.github.io/WeChat/assets/preview-after.png)
+
+预览完成后，回到运行服务的窗口按 `Ctrl+C`。
+
 ## 排错
 
-> 端口被占用时，改用 8001。
+> 改用 8001，浏览器地址里的端口也要一并修改。
 
-如果启动时提示地址已在使用，可以先查 8000 端口有没有进程监听。`OwningProcess` 列显示对应的进程 ID。
+如果终端提示地址已在使用，先查 8000 端口。`OwningProcess` 列给出正在监听的进程 ID。
 
 ```powershell
 Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue |
     Select-Object LocalAddress, LocalPort, OwningProcess
 ```
 
-保留原进程，换一个端口重新启动。浏览器地址也一起改为 `http://127.0.0.1:8001/`。
+保留原进程，把新服务开在 8001，再访问 `http://127.0.0.1:8001/`。
 
 ```powershell
 python -m http.server 8001 --bind 127.0.0.1
 ```
+

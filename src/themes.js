@@ -1,7 +1,7 @@
 (() => {
   const sans = 'Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
   const serif = '"Instrument Serif", "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif';
-  const chineseSerif = '"Noto Serif CJK SC", "Songti SC", SimSun, Georgia, serif';
+  const chineseSerif = 'Georgia, "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "NSimSun", serif';
   const mono = '"IBM Plex Mono", Consolas, "Liberation Mono", "Courier New", monospace';
 
   function common(colors, titleFont = sans) {
@@ -58,9 +58,9 @@
   };
 
   const gridBlue = {
-    accent: "#126DA4", secondary: "#36B5F3", ink: "#38383D", muted: "#64636B",
-    panel: "#F1F8FC", line: "#DCE7EE", background: "#FFFFFF", deep: "#086A9C",
-    soft: "#A6DFF9", codeBackground: "#282C34", codeInk: "#EBEEF4",
+    accent: "#156DAE", secondary: "#40B8FA", ink: "#383838", muted: "#626262",
+    panel: "#F2F8FC", line: "#DCE7EE", background: "#FFFFFF", deep: "#1D78B3",
+    soft: "#9FDBFC", codeBackground: "#282C34", codeInk: "#ECEFF4",
   };
   const riddle = {
     accent: "#07645F", secondary: "#25B4AA", ink: "#262B2A", muted: "#526864",
@@ -90,6 +90,10 @@
   };
 
   const gridBlueStyles = common(gridBlue, chineseSerif);
+  const gridBluePaper = `background-color: ${gridBlue.background};
+    background-image: linear-gradient(to right, #F4F1F1 1px, transparent 1px),
+      linear-gradient(to bottom, #F4F1F1 1px, transparent 1px);
+    background-position: 0 0; background-size: 24px 24px;`;
   const riddleStyles = common(riddle);
   const auroraStyles = common(aurora);
   const citrusStyles = common(citrus);
@@ -110,30 +114,47 @@
       name: "全栈蓝 · 方格纸",
       swatch: "linear-gradient(140deg, #DDF2FD 0%, #FFFFFF 56%, #36B5F3 100%)",
       headingDecoration: true,
+      codeWindow: true,
+      paperStyles: gridBluePaper,
       colors: gridBlue,
       styles: {
         ...gridBlueStyles,
         ".wechat-article": `${gridBlueStyles[".wechat-article"]}
-          font-family: ${chineseSerif}; line-height: 1.92; letter-spacing: 0.01em;
-          background-image: linear-gradient(to right, #F1EFF3 1px, transparent 1px),
-            linear-gradient(to bottom, #F1EFF3 1px, transparent 1px);
-          background-size: 25px 25px;`,
-        h1: `${gridBlueStyles.h1} color: #1686B9; font-weight: 700; letter-spacing: 0; line-height: 1.33;`,
-        h2: `${gridBlueStyles.h2} margin-top: 32px; margin-bottom: 16px; padding-bottom: 0;
-          border-bottom: 4px solid ${gridBlue.secondary}; color: #1686B9;`,
-        ".wx-heading-icon": `display: inline-block; box-sizing: border-box; width: 20px; height: 19px;
-          margin-right: 7px; border: 1px solid ${gridBlue.secondary}; border-radius: 3px;
-          color: ${gridBlue.accent}; background-color: #F5FBFF; font-family: ${mono};
-          font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; vertical-align: 2px;
-          letter-spacing: 0; white-space: nowrap; overflow-wrap: normal;`,
-        ".wx-heading-rail": `display: block; width: 66%; height: 6px; margin: 0 0 0 auto;
-          border-radius: 6px 0 0 0; background-color: ${gridBlue.soft};`,
-        p: `${gridBlueStyles.p} margin-bottom: 17px; line-height: 1.92;`,
+          font-family: ${chineseSerif}; font-size: 17px; line-height: 1.72;
+          letter-spacing: 0.006em; word-break: normal; overflow-wrap: break-word; ${gridBluePaper}`,
+        h1: `${gridBlueStyles.h1} margin: 4px 0 34px; color: #2693C9; font-size: 30px;
+          font-weight: 700; letter-spacing: 0; line-height: 1.36;
+          word-break: normal; overflow-wrap: break-word;`,
+        h2: `${gridBlueStyles.h2} margin: 34px 0 26px; border-bottom: 4px solid ${gridBlue.secondary};
+          color: #238FC8; font-size: 23px; font-weight: 700; line-height: 1.42;
+          letter-spacing: 0; word-break: normal; overflow-wrap: break-word;`,
+        "h2:first-child": "margin-top: 12px;",
+        ".wx-heading-icon": `display: inline-block; box-sizing: border-box; width: 22px; height: 20px;
+          margin-right: 6px; line-height: 1; vertical-align: -1px;`,
+        ".wx-heading-rail": `display: block; box-sizing: border-box; width: 65%; height: 11px;
+          margin: -6px 0 0 auto; border-radius: 7px 0 0 0; background-color: rgba(64, 184, 250, 0.5);`,
+        p: `${gridBlueStyles.p} margin-bottom: 19px; font-size: 17px; line-height: 1.72;`,
+        "ol, ul": `${gridBlueStyles["ol, ul"]} font-size: 17px;`,
         li: `${gridBlueStyles.li} line-height: 1.86;`,
+        a: `${gridBlueStyles.a} color: #1273A8; text-underline-offset: 3px;`,
         strong: `color: ${gridBlue.deep}; font-weight: 700;`,
-        code: `${gridBlueStyles.code} background-color: #F0F1F4;`,
+        code: `${gridBlueStyles.code} padding: 2px 5px; border-radius: 5px;
+          background-color: #F0F1F4; font-size: 0.9em;`,
         "pre strong": "color: inherit;",
-        pre: `${gridBlueStyles.pre} border: 1px solid #343B46; border-radius: 8px;`,
+        pre: `${gridBlueStyles.pre} padding: 13px 14px; border-radius: 8px;
+          box-shadow: 0 3px 12px rgba(0, 0, 0, 0.21);`,
+        ".wx-code-frame": `box-sizing: border-box; margin: 17px 0 23px; max-width: 100%;
+          overflow: hidden; background-color: ${gridBlue.codeBackground}; border-radius: 8px;
+          box-shadow: 0 3px 12px rgba(0, 0, 0, 0.21);`,
+        ".wx-code-window": "display: block; height: 26px; padding-left: 11px; line-height: 26px;",
+        ".wx-code-dot": "display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; vertical-align: 1px;",
+        ".wx-code-dot:nth-child(1)": "background-color: #FF5F57;",
+        ".wx-code-dot:nth-child(2)": "background-color: #FEBC2E;",
+        ".wx-code-dot:nth-child(3)": "background-color: #28C840;",
+        ".wx-code-frame pre": "margin: 0; padding-top: 0; border-radius: 0; box-shadow: none;",
+        ".wx-image": "margin: 21px 0 24px;",
+        ".wx-image img": "display: block; margin: 0 auto; border-radius: 9px; box-shadow: 0 4px 11px rgba(0, 0, 0, 0.20);",
+        ".wx-image figcaption": "margin-top: 10px; color: #6C6C6C; font-size: 15px; line-height: 1.48;",
       },
     },
     riddle: {

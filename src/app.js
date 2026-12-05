@@ -30,12 +30,20 @@
   function render() {
     const theme = themes[themeKey];
     current = window.renderArticle(source.value, themeKey, staticMode.checked);
+    paper.style.cssText = theme.paperStyles || '';
     paper.style.setProperty('--paper-bg', theme.colors.background);
+    paper.classList.toggle('has-paper', Boolean(theme.paperStyles));
     title.textContent = current.title;
     title.style.cssText = theme.styles.h1;
     byId('articleHeading').hidden = !current.title;
     copyTitle.hidden = !current.title;
     preview.innerHTML = current.html;
+    if (location.protocol === 'file:') {
+      for (const image of preview.querySelectorAll('img')) {
+        const bundled = image.src.match(/^https:\/\/yuzhongfanxing\.github\.io\/WeChat\/assets\/(preview-before|preview-after|quiz-clue|quiz-answer)\.png$/);
+        if (bundled) image.src = new URL(`./assets/${bundled[1]}.png`, location.href);
+      }
+    }
     const hasBody = Boolean(preview.textContent.trim() || preview.querySelector('img,hr,svg'));
     byId('empty').hidden = hasBody || Boolean(current.title);
     copyBody.disabled = !hasBody;
@@ -180,20 +188,15 @@
   });
   staticMode.addEventListener('change', render);
   replay.addEventListener('click', render);
-  byId('loadSample').addEventListener('click', () => {
+  function loadSample(interactive) {
     ++importRun;
-    source.value = window.sampleMarkdown;
-    importStatus.textContent = '已载入样稿。可以粘贴自己的原稿，或拖入 .md 文件。';
-    render();
-  });
+    source.value = interactive ? window.quizMarkdown : window.sampleMarkdown;
+    importStatus.textContent = interactive ? '已载入互动样稿。' : '在这里粘贴 Markdown，或拖入 .md 文件。';
+    chooseTheme(interactive ? 'riddle' : 'gridBlue');
+  }
 
-  byId('loadQuiz').addEventListener('click', () => {
-    ++importRun;
-    source.value = window.quizMarkdown;
-    importStatus.textContent = '已载入猜图样稿。按「线索」和「答案」的格式填写自己的内容。';
-    chooseTheme('riddle');
-  });
-
-  source.value = window.sampleMarkdown;
-  chooseTheme(themeKey);
+  byId('loadSample').addEventListener('click', () => loadSample(false));
+  byId('loadQuiz').addEventListener('click', () => loadSample(true));
+  staticMode.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  loadSample(new URLSearchParams(location.search).get('sample') === 'interactive');
 })();
