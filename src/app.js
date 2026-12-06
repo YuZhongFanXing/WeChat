@@ -192,7 +192,7 @@
     ++importRun;
     source.value = interactive ? window.quizMarkdown : window.sampleMarkdown;
     importStatus.textContent = interactive ? '已载入互动样稿。' : '在这里粘贴 Markdown，或拖入 .md 文件。';
-    chooseTheme(interactive ? 'riddle' : 'gridBlue');
+    chooseTheme('gridBlue');
   }
 
   byId('loadSample').addEventListener('click', () => loadSample(false));

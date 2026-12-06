@@ -140,6 +140,16 @@
         "img.wx-boy-illustration": "display: block; height: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none;",
         ".wx-boy-aside": "overflow: hidden;",
         ".wx-boy-aside img.wx-boy-illustration": "float: right; max-width: 26%; margin: 1px 0 1px 9px;",
+        "blockquote.wx-boy-note": `margin: 20px 0 24px; padding: 11px 13px 12px;
+          border: 1px solid #DDEAF2; border-left: 3px solid #79BEE5;
+          border-radius: 2px 8px 8px 2px; background-color: #F1F8FC;`,
+        "blockquote.wx-boy-note-caution": "border-color: #EFE2C8; border-left-color: #D9A755; background-color: #FFF8E9;",
+        "blockquote.wx-boy-note-summary": "border-color: #DCE9F1; border-left-color: #9FC5DD; background-color: #F8FBFD;",
+        ".wx-boy-note-label": `display: block; margin: 0 0 5px; color: #235E88; font-family: ${sans};
+          font-size: 13px; font-weight: 700; line-height: 1.5; letter-spacing: 0.05em;`,
+        ".wx-boy-note-caution .wx-boy-note-label": "color: #80551C;",
+        ".wx-boy-note-label img.wx-boy-illustration": "float: right; max-width: 26%;",
+        ".wx-boy-note p:last-child": "margin-bottom: 0;",
         p: `${gridBlueStyles.p} margin-bottom: 19px; font-size: 17px; line-height: 1.72;`,
         "ol, ul": `${gridBlueStyles["ol, ul"]} font-size: 17px;`,
         li: `${gridBlueStyles.li} line-height: 1.86;`,

@@ -77,6 +77,7 @@ a { color: inherit; }
 .syntax-help dt { font-weight: 650; }
 .syntax-help dd { margin: 0; }
 .syntax-help code { color: var(--blue); }
+.syntax-help pre { margin: 6px 0 2px; padding: 7px 9px; border-radius: 4px; background: #f1f6fa; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy-button { background: #176391; color: white; }
 .copy-button:not(:disabled):hover { background: #104c74; }
 .controls { padding: 0 16px 9px; }

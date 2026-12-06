@@ -19,7 +19,7 @@ Get-ChildItem
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-> 预览时请保持这个 PowerShell 窗口打开，关掉窗口也会停止本地服务。
+> 提示：预览时请保持这个 PowerShell 窗口打开。
 
 想改端口或指定目录，可以查 [Python 的 http.server 文档](https://docs.python.org/zh-cn/3/library/http.server.html#command-line-interface)。
 
@@ -33,7 +33,7 @@ Start-Process 'http://127.0.0.1:8000/'
 
 ![浏览器打开了项目目录中的 index.html](https://yuzhongfanxing.github.io/WeChat/assets/preview-after.png)
 
-预览完成后，回到运行服务的窗口按 `Ctrl+C`。
+> 注意：关掉运行服务的窗口，浏览器就无法刷新。预览结束后，可以回到那个窗口按 `Ctrl+C`。
 
 ## 排错
 
@@ -51,4 +51,6 @@ Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
 ```powershell
 python -m http.server 8001 --bind 127.0.0.1
 ```
+
+> 小结：记住启动目录和端口。看到文件列表就检查目录，看到端口占用就换个端口。
 

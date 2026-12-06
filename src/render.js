@@ -4,6 +4,11 @@
   const headingSelector = "h1, h2, h3, h4, h5, h6";
   const troubleshooting = /排查|排障|排错|故障|常见问题|踩坑|疑难|troubleshoot|faq|debug/i;
   const illustrationBase = "https://yuzhongfanxing.github.io/WeChat/assets/";
+  const boyNotes = {
+    "提示": { tone: "tip", pose: "idea" },
+    "注意": { tone: "caution", pose: "thinking" },
+    "小结": { tone: "summary", pose: "cheer" }
+  };
   const markdownParser = window.markdownit({ html: false });
   const validateMarkdownLink = markdownParser.validateLink.bind(markdownParser);
   markdownParser.validateLink = (url) =>
@@ -82,7 +87,7 @@
     return null;
   }
 
-  function findTroubleshootingQuote(article, quizQuotes) {
+  function findTroubleshootingQuote(article, excludedQuotes, notes) {
     let sectionLevel = 0;
 
     for (const block of article.children) {
@@ -91,7 +96,8 @@
         if (sectionLevel >= level) sectionLevel = 0;
         if (troubleshooting.test(block.textContent)) sectionLevel = level;
       }
-      if (sectionLevel && block.tagName === "BLOCKQUOTE" && !quizQuotes.has(block) && normalizedText(block.textContent)) {
+      if (sectionLevel && block.tagName === "BLOCKQUOTE" && !excludedQuotes.has(block) &&
+          !notes.has(block) && normalizedText(block.textContent)) {
         return block;
       }
     }
@@ -110,9 +116,12 @@
     for (const clue of article.querySelectorAll(":scope > blockquote")) {
       const clueMarker = quizMarker(clue, /^\s*线索\s*[:：]\s*/);
       if (!clueMarker) continue;
-      const answer = clue.nextElementSibling;
+      const nextQuote = clue.nextElementSibling;
+      const hintMarker = quizMarker(nextQuote, /^\s*提示\s*[:：]\s*/);
+      const hint = hintMarker ? nextQuote : null;
+      const answer = hint ? hint.nextElementSibling : nextQuote;
       const answerMarker = quizMarker(answer, /^\s*答案\s*[:：]\s*/);
-      if (answerMarker) quizzes.push({ clue, clueMarker, answer, answerMarker });
+      if (answerMarker) quizzes.push({ clue, clueMarker, hint, hintMarker, answer, answerMarker });
     }
     return quizzes;
   }
@@ -195,6 +204,46 @@
     for (const step of flow.steps) {
       step.style.cssText += ";padding:14px 15px;list-style-position:inside;border:1px solid " + colors.line + ";border-radius:10px;background-color:" + colors.panel + ";";
     }
+  }
+
+  function addRoleSteps(flow, colors, staticMode) {
+    const { block, steps, start } = flow;
+    block.classList.add("wx-role-steps");
+    block.setAttribute("role", "list");
+    block.style.cssText += ";box-sizing:border-box;max-width:100%;min-width:0;margin:16px 0 22px;padding:0;";
+    if (!staticMode) {
+      const section = makeSwipeSection("左右滑动查看步骤", steps.length, colors);
+      block.before(section);
+      section.append(block);
+      enableSwipe(block, steps);
+    }
+
+    const poses = ["coding", "thinking", "idea", "thinking"].slice(0, steps.length - 1);
+    poses.push("cheer");
+    steps.forEach((step, index) => {
+      step.classList.add("wx-role-step");
+      step.style.cssText += `;box-sizing:border-box;min-width:0;list-style:none;padding:0 13px 12px;
+        border:1px solid ${colors.line};border-radius:11px;background-color:${colors.background};
+        box-shadow:0 2px 0 ${colors.line};overflow-wrap:anywhere;`;
+      if (staticMode) step.style.margin = "0 0 12px";
+
+      const scene = document.createElement("section");
+      scene.className = "wx-role-step-scene";
+      scene.style.cssText = `box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+        min-height:76px;margin:0 -13px 10px;padding:0 12px;border-bottom:1px solid ${colors.line};
+        border-radius:10px 10px 0 0;background-color:${colors.panel};
+        background-image:repeating-linear-gradient(135deg,transparent 0 8px,${colors.line} 8px 9px);`;
+
+      const number = document.createElement("strong");
+      number.textContent = `第 ${start + index} 步`;
+      number.style.cssText = `display:inline-block;padding:4px 9px;border:1px solid ${colors.accent};
+        border-bottom-width:3px;border-radius:5px;background-color:${colors.accent};
+        color:${colors.background};font-size:13px;line-height:1.35;`;
+      const boy = boyIllustration(poses[index], 74);
+      boy.style.cssText = "display:block;width:74px;max-width:38%;height:auto;margin:0;";
+      scene.append(number, boy);
+      step.prepend(scene);
+    });
   }
 
   function comparisonCaption(figure, label) {
@@ -390,35 +439,62 @@
     quote.before(wrapper);
   }
 
-  function createQuizCover(colors, index) {
+  function createQuizCover(colors, index, label, scanline) {
     const paper = colors.paper || colors.background;
-    const tint = colors.teal || colors.accent;
-    const corner = colors.blush || colors.line;
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="wx-quiz-trigger" width="100%" height="100%" role="button" tabindex="0" aria-label="揭晓第 ${index} 张卡片" style="position:absolute;top:0;left:0;z-index:1;display:block;pointer-events:none;">
+    const tint = scanline ? colors.secondary || colors.accent : colors.teal || colors.accent;
+    const corner = scanline ? colors.soft || colors.line : colors.blush || colors.line;
+    const duration = scanline ? "0.88s" : "0.72s";
+    const paperTiming = scanline ? "0;0.56;1" : "0;0.42;1";
+    const isHint = label === "提示";
+    const tapLabel = isHint ? "点一下看提示" : "点一下揭晓答案";
+    const icon = isHint
+      ? '<path d="M9 16.5c0-2.3-3-3.1-3-6.5a6 6 0 1 1 12 0c0 3.4-3 4.2-3 6.5M9 17h6m-5.2 3h4.4M12 1v1M3 4l1.2 1.2M21 4l-1.2 1.2"></path>'
+      : '<rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2.5"></path>';
+    const hotspot = `<rect class="wx-quiz-hit" y="-28%" width="100%" height="156%" fill="transparent" style="pointer-events:all;cursor:pointer;">
+      <animate attributeName="width" values="100%;100%;0%" keyTimes="0;0.97;1" dur="${duration}" begin="click" fill="freeze" restart="never"></animate>
+    </rect>`;
+    const feedback = scanline ? `<g opacity="0">
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.77;1" dur="0.64s" begin="click" fill="freeze" restart="never"></animate>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 -23;0 18;0 18" keyTimes="0;0.67;1" dur="0.64s" begin="click" fill="freeze" restart="never"></animateTransform>
+        <rect x="12%" y="45%" width="76%" height="2" rx="1" fill="${tint}"></rect>
+        <g opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.53;0.72;1" dur="0.64s" begin="click" fill="freeze" restart="never"></animate>
+          <svg x="74%" y="45%" width="26" height="20" viewBox="0 0 26 20" overflow="visible">
+            <circle cx="10" cy="10" r="8.5" fill="${tint}"></circle>
+            <path d="m6 10 2.6 2.6 5.1-5.3" fill="none" stroke="${paper}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M22 0v6m-3-3h6" fill="none" stroke="${tint}" stroke-width="1.25" stroke-linecap="round"></path>
+          </svg>
+          ${hotspot}
+        </g>
+      </g>
+    </g>` : `<g opacity="0">
+      <rect x="42%" y="62%" width="16%" height="3" rx="1.5" fill="${tint}"></rect>
+      <animate attributeName="opacity" values="0;1;1" keyTimes="0;0.6;1" dur="0.3s" begin="click" fill="freeze" restart="never"></animate>
+      ${hotspot}
+    </g>`;
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="wx-quiz-trigger" width="100%" height="100%" role="button" tabindex="0" aria-label="揭晓第 ${index} 题的${label}" style="position:absolute;top:0;left:0;z-index:1;display:block;pointer-events:none;">
       <g opacity="1">
         <rect width="100%" height="100%" fill="${colors.panel}"></rect>
         <rect x="5%" y="17%" width="90%" height="70%" rx="9" fill="${colors.line}"></rect>
         <rect x="4%" y="13%" width="92%" height="70%" rx="9" fill="${tint}" opacity="0.4"></rect>
         <rect x="3%" y="9%" width="94%" height="70%" rx="9" fill="${paper}" stroke="${colors.line}"></rect>
-      <rect x="43%" y="9%" width="14%" height="5" rx="2.5" fill="${corner}"></rect>
-      <text x="50%" y="45%" dy="0.3em" text-anchor="middle" fill="${colors.accent}" font-size="17" font-weight="700">点一下揭晓答案</text>
-      <g opacity="0">
-        <rect x="42%" y="62%" width="16%" height="3" rx="1.5" fill="${tint}"></rect>
-        <animate attributeName="opacity" values="0;1;1" keyTimes="0;0.6;1" dur="0.3s" begin="click" fill="freeze" restart="never"></animate>
-        <rect class="wx-quiz-hit" width="100%" height="100%" fill="transparent" style="pointer-events:all;cursor:pointer;">
-          <animate attributeName="width" values="100%;100%;0%" keyTimes="0;0.97;1" dur="0.72s" begin="click" fill="freeze" restart="never"></animate>
-        </rect>
-      </g>
-      <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -24" keyTimes="0;0.42;1" dur="0.72s" begin="click" fill="freeze" restart="never"></animateTransform>
-      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.42;1" dur="0.72s" begin="click" fill="freeze" restart="never"></animate>
+        <rect x="43%" y="9%" width="14%" height="5" rx="2.5" fill="${corner}"></rect>
+        ${scanline ? `<svg x="50%" y="50%" width="24" height="24" transform="translate(-12 -32)" viewBox="0 0 24 24" fill="none" stroke="${isHint ? "#A56E20" : colors.accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          ${icon}
+        </svg>` : ""}
+        <text x="50%" y="${scanline ? "50%" : "45%"}" dy="${scanline ? "14" : "0.3em"}" text-anchor="middle" fill="${colors.accent}" font-size="17" font-weight="700">${tapLabel}</text>
+        ${feedback}
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -24" keyTimes="${paperTiming}" dur="${duration}" begin="click" fill="freeze" restart="never"></animateTransform>
+        <animate attributeName="opacity" values="1;1;0" keyTimes="${paperTiming}" dur="${duration}" begin="click" fill="freeze" restart="never"></animate>
       </g>
     </svg>`;
   }
 
-  function addQuizzes(quizzes, colors, staticMode) {
-    quizzes.forEach(({ clue, clueMarker, answer, answerMarker }, index) => {
+  function addQuizzes(quizzes, colors, staticMode, scanline) {
+    quizzes.forEach(({ clue, clueMarker, hint, hintMarker, answer, answerMarker }, index) => {
       removeQuizMarker(clue, clueMarker);
-      removeQuizMarker(answer, answerMarker);
 
       const card = document.createElement("section");
       card.className = "wx-quiz";
@@ -432,21 +508,30 @@
       clueLabel.style.cssText = `display:block;margin:0 0 5px;color:${colors.accent};font-size:13px;`;
       clue.prepend(clueLabel);
 
-      const panel = document.createElement("section");
-      panel.className = "wx-quiz-panel";
-      panel.style.cssText = "position:relative;overflow:hidden;border-radius:9px;";
-      card.append(panel);
-      panel.append(answer);
-      answer.classList.add("wx-quiz-answer");
-      answer.style.cssText = `box-sizing:border-box;margin:0;padding:13px 15px;border:1px solid ${colors.line};border-radius:9px;background-color:${colors.paper || colors.background};`;
-      const answerLabel = document.createElement("strong");
-      answerLabel.textContent = "答案";
-      answerLabel.style.cssText = clueLabel.style.cssText;
-      answer.prepend(answerLabel);
+      const parts = [
+        { quote: hint, marker: hintMarker, label: "提示", className: "wx-quiz-hint" },
+        { quote: answer, marker: answerMarker, label: "答案", className: "wx-quiz-answer" }
+      ];
+      for (const { quote, marker, label, className } of parts) {
+        if (!quote) continue;
+        removeQuizMarker(quote, marker);
+        const panel = document.createElement("section");
+        panel.className = "wx-quiz-panel";
+        panel.style.cssText = "position:relative;overflow:hidden;border-radius:9px;";
+        if (quote === hint) panel.style.marginBottom = "9px";
+        card.append(panel);
+        panel.append(quote);
+        quote.classList.add(className);
+        quote.style.cssText = `box-sizing:border-box;margin:0;padding:13px 15px;border:1px solid ${colors.line};border-radius:9px;background-color:${colors.paper || colors.background};`;
+        const partLabel = document.createElement("strong");
+        partLabel.textContent = label;
+        partLabel.style.cssText = clueLabel.style.cssText;
+        quote.prepend(partLabel);
 
-      if (!staticMode) {
-        answer.style.minHeight = "105px";
-        panel.insertAdjacentHTML("beforeend", createQuizCover(colors, index + 1));
+        if (!staticMode) {
+          quote.style.minHeight = "105px";
+          panel.insertAdjacentHTML("beforeend", createQuizCover(colors, index + 1, label, scanline));
+        }
       }
     });
   }
@@ -502,7 +587,20 @@
     paragraph.prepend(boyIllustration(pose, width));
   }
 
-  function addBoyIllustrations(article, quote, quizzes, quizQuotes) {
+  function findBoyNotes(article, quizQuotes) {
+    const notes = new Map();
+    for (const quote of article.querySelectorAll(":scope > blockquote")) {
+      if (quizQuotes.has(quote)) continue;
+      const paragraph = quote.firstElementChild;
+      if (paragraph?.tagName !== "P") continue;
+      const marker = paragraph.textContent.match(/^\s*(提示|注意|小结)\s*[:：]\s*/);
+      if (!marker || (!quote.textContent.slice(marker[0].length).trim() && !quote.querySelector("img"))) continue;
+      notes.set(quote, { prefix: marker[0], title: marker[1], ...boyNotes[marker[1]] });
+    }
+    return notes;
+  }
+
+  function addBoyIllustrations(article, quote, quizzes, quizQuotes, notes) {
     const heading = article.querySelector(":scope > h2");
     if (heading) {
       const rail = heading.querySelector(".wx-heading-rail");
@@ -520,14 +618,31 @@
       addBoyAside(article.querySelector(":scope > p"), "coding", 62);
     }
 
-    const note = Array.from(article.querySelectorAll(":scope > blockquote"))
-      .find((candidate) => candidate !== quote && !quizQuotes.has(candidate) && candidate.querySelector("p")?.textContent.trim());
-    addBoyAside(note?.querySelector("p"), "idea", 46);
+    for (const [note, { prefix, title, tone, pose }] of notes) {
+      removeQuizMarker(note, prefix);
+      note.classList.add("wx-boy-note", "wx-boy-note-" + tone);
+      const label = document.createElement("strong");
+      label.className = "wx-boy-note-label";
+      label.textContent = title;
+      const paragraph = note.querySelector("p");
+      if (paragraph) {
+        addBoyAside(paragraph, pose, 46);
+      } else {
+        label.append(boyIllustration(pose, 46));
+      }
+      note.prepend(label);
+    }
+
+    if (!notes.size) {
+      const note = Array.from(article.querySelectorAll(":scope > blockquote"))
+        .find((candidate) => candidate !== quote && !quizQuotes.has(candidate) && candidate.querySelector("p")?.textContent.trim());
+      addBoyAside(note?.querySelector("p"), "idea", 46);
+    }
     addBoyAside(quote?.querySelector("p"), "thinking", 48);
 
-    if (quizzes.length) {
-      const { clue, answer } = quizzes[0];
+    for (const { clue, hint, answer } of quizzes) {
       addBoyAside(clue.querySelector("p"), "thinking", 48);
+      addBoyAside(hint?.querySelector("p"), "idea", 48);
       addBoyAside(answer.querySelector("p"), "cheer", 54);
     }
   }
@@ -570,17 +685,19 @@
     const plain = plainText(article).replace(/^\n+|\n+$/g, "");
     const flow = findFlow(article, themeKey === "gridBlue");
     const quizzes = findQuizzes(article);
-    const quizQuotes = new Set(quizzes.flatMap(({ clue, answer }) => [clue, answer]));
-    const quote = findTroubleshootingQuote(article, quizQuotes);
+    const quizQuotes = new Set(quizzes.flatMap(({ clue, hint, answer }) => hint ? [clue, hint, answer] : [clue, answer]));
+    const notes = theme.boyIllustrations ? findBoyNotes(article, quizQuotes) : new Map();
+    const quote = findTroubleshootingQuote(article, quizQuotes, notes);
     if (flow) addFlow(flow, colors, staticMode);
     if (quote) addReveal(quote, colors, staticMode);
     if (theme.headingDecoration) addHeadingDecoration(article, colors);
     if (theme.codeWindow) addCodeWindows(article);
-    if (theme.boyIllustrations) addBoyIllustrations(article, quote, quizzes, quizQuotes);
+    if (theme.boyIllustrations) addBoyIllustrations(article, quote, quizzes, quizQuotes, notes);
     applyTheme(article, theme.styles);
-    addQuizzes(quizzes, colors, staticMode);
+    addQuizzes(quizzes, colors, staticMode, theme.boyIllustrations);
 
-    if (flow && !staticMode) addStepSwipe(flow, colors);
+    if (flow && theme.boyIllustrations) addRoleSteps(flow, colors, staticMode);
+    else if (flow && !staticMode) addStepSwipe(flow, colors);
     const comparisons = addImageComparisons(article, colors, staticMode);
     const imageSwipes = staticMode ? 0 : addImageSwipes(article, colors);
 
