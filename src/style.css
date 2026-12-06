@@ -54,6 +54,11 @@ a { color: inherit; }
 .panel-header h1, .panel-header h2 { margin: 0; font-size: 15px; white-space: nowrap; }
 .panel-header h2 span { margin-left: 5px; color: var(--muted); font: 11px/1 "IBM Plex Mono", Consolas, monospace; }
 .editor .panel-header { flex-wrap: wrap; row-gap: 7px; }
+.editor-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.prompt-chip { padding: 4px 9px; border-color: #bfd8e8; border-radius: 999px; background: var(--light-blue); color: var(--blue); font-size: 12px; }
+.prompt-chip:hover { background: #dceefa; }
+.prompt-status { padding: 0 17px 9px; }
+.prompt-fallback { display: block; width: calc(100% - 34px); height: 130px; margin: 0 17px 12px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 3px; }
 .editor-actions .button { min-height: 32px; }
 .editor-actions .image-button { border-color: #d9e8f1; background: #f7fbfd; }
@@ -88,7 +93,7 @@ a { color: inherit; }
 .syntax-help summary { width: fit-content; cursor: pointer; color: var(--blue); }
 .syntax-help dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; margin: 12px 0 0; }
 .syntax-help dt { font-weight: 650; }
-.syntax-help dd { margin: 0; }
+.syntax-help dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .syntax-help code { color: var(--blue); }
 .syntax-help pre { margin: 6px 0 2px; padding: 7px 9px; border-radius: 4px; background: #f1f6fa; white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy-button { background: #176391; color: white; }

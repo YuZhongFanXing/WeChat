@@ -66,7 +66,7 @@
     return normalizedText((paragraph?.tagName === "P" ? paragraph : label).textContent);
   }
 
-  function findFlow(article, requiresHeading) {
+  function findFlow(article, requiresHeading, excludedBlock) {
     let flowSectionLevel = 0;
 
     for (const block of article.children) {
@@ -75,7 +75,7 @@
         if (flowSectionLevel >= level) flowSectionLevel = 0;
         if (normalizedText(block.textContent).includes("流程演示")) flowSectionLevel = level;
       }
-      if (block.tagName !== "OL" || (requiresHeading && !flowSectionLevel)) continue;
+      if (block === excludedBlock || block.tagName !== "OL" || (requiresHeading && !flowSectionLevel)) continue;
       const steps = Array.from(block.children).filter((item) => item.tagName === "LI");
       if (steps.length < 3 || steps.length > 5) continue;
 
@@ -83,6 +83,38 @@
       if (labels.every(Boolean)) {
         return { block, steps, labels, start: Number(block.getAttribute("start") || 1) };
       }
+    }
+    return null;
+  }
+
+  function timelineLabel(item) {
+    const container = item.firstElementChild?.matches("p") ? item.firstElementChild : item;
+    const label = Array.from(container.childNodes).find((node) =>
+      node.nodeType !== Node.TEXT_NODE || node.textContent.trim()
+    );
+    if (label?.nodeName !== "STRONG" || !normalizedText(label.textContent)) return null;
+
+    const range = document.createRange();
+    range.setStartAfter(label);
+    range.setEnd(item, item.childNodes.length);
+    const body = range.cloneContents();
+    return normalizedText(body.textContent) || body.querySelector("img") ? label : null;
+  }
+
+  function findTimeline(article, excludedBlock) {
+    let sectionLevel = 0;
+    for (const block of article.children) {
+      if (block.matches(headingSelector)) {
+        const level = Number(block.tagName[1]);
+        if (level <= sectionLevel) sectionLevel = 0;
+        if (/^(时间线|里程碑)$/.test(normalizedText(block.textContent))) sectionLevel = level;
+      }
+      if (!sectionLevel || block === excludedBlock || !block.matches("ol, ul")) continue;
+
+      const items = Array.from(block.children);
+      if (items.length < 2 || items.length > 8) continue;
+      const labels = items.map(timelineLabel);
+      if (labels.every(Boolean)) return { block, items, labels };
     }
     return null;
   }
@@ -124,6 +156,37 @@
       if (answerMarker) quizzes.push({ clue, clueMarker, hint, hintMarker, answer, answerMarker });
     }
     return quizzes;
+  }
+
+  const disclosureKinds = {
+    faq: {
+      title: "问题",
+      answerLabel: "回答",
+      tapLabel: "点开回答",
+      answerPattern: /^\s*回答\s*[:：]\s*/,
+      icon: '<path d="M4 4h16v11H9l-5 4zM8 8h8m-8 3h6"></path>'
+    },
+    highlight: {
+      title: "看点",
+      answerLabel: "详情",
+      tapLabel: "展开详情",
+      answerPattern: /^\s*详情\s*[:：]\s*/,
+      icon: '<path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9zM20 15v6m-3-3h6"></path>'
+    }
+  };
+
+  function findDisclosures(article) {
+    const disclosures = [];
+    for (const question of article.querySelectorAll(":scope > blockquote")) {
+      const questionMarker = quizMarker(question, /^\s*(?:问题|看点)\s*[:：]\s*/);
+      if (!questionMarker) continue;
+
+      const kind = questionMarker.trimStart().startsWith("问题") ? "faq" : "highlight";
+      const answer = question.nextElementSibling;
+      const answerMarker = quizMarker(answer, disclosureKinds[kind].answerPattern);
+      if (answerMarker) disclosures.push({ kind, question, questionMarker, answer, answerMarker });
+    }
+    return disclosures;
   }
 
   function removeQuizMarker(quote, marker) {
@@ -220,6 +283,48 @@
     for (const step of flow.steps) {
       step.style.cssText += ";padding:14px 15px;list-style-position:inside;border:1px solid " + colors.line + ";border-radius:10px;background-color:" + colors.panel + ";";
     }
+  }
+
+  function addTimeline(timeline, colors, staticMode) {
+    const { block, items, labels } = timeline;
+    block.classList.add("wx-timeline");
+    block.setAttribute("role", "list");
+    block.style.cssText += ";box-sizing:border-box;min-width:0;max-width:100%;margin:16px 0 22px;padding:0;";
+
+    if (staticMode) {
+      block.style.cssText += `;padding-left:15px;border-left:2px solid ${colors.line};`;
+    } else {
+      const section = makeSwipeSection("左右滑动查看时间线", items.length, colors);
+      block.before(section);
+      section.append(block);
+      enableSwipe(block, items);
+      block.style.scrollSnapType = "x mandatory";
+      block.style.scrollPaddingInline = "1px";
+    }
+
+    items.forEach((item, index) => {
+      item.classList.add("wx-timeline-card");
+      item.style.cssText += `;box-sizing:border-box;min-width:0;list-style:none;padding:12px 14px;
+        border:1px solid ${colors.line};border-radius:9px;background-color:${colors.background};
+        color:${colors.ink};overflow-wrap:anywhere;`;
+      const label = labels[index];
+      label.style.cssText += `;display:table;box-sizing:border-box;max-width:100%;margin:0 0 7px;
+        padding:3px 8px;border-radius:4px;color:${colors.accent};background-color:${colors.panel};
+        font-size:14px;line-height:1.45;font-weight:700;overflow-wrap:anywhere;`;
+
+      if (staticMode) {
+        item.style.cssText += ";position:relative;margin:0 0 11px;";
+        const dot = document.createElement("span");
+        dot.setAttribute("aria-hidden", "true");
+        dot.style.cssText = `position:absolute;left:-21px;top:16px;width:8px;height:8px;
+          border:2px solid ${colors.background};border-radius:50%;background-color:${colors.accent};`;
+        item.prepend(dot);
+      } else {
+        item.style.borderTop = "3px solid " + colors.accent;
+        item.style.scrollSnapStop = "always";
+      }
+    });
+    if (!staticMode) items.at(-1).style.marginRight = "18%";
   }
 
   function drawRoleStepScene(scene, pose, colors) {
@@ -540,6 +645,12 @@
     quote.before(wrapper);
   }
 
+  function createQuizHotspot(duration, area) {
+    return `<rect class="wx-quiz-hit" ${area} fill="transparent" style="pointer-events:all;cursor:pointer;">
+      <animate attributeName="width" values="100%;100%;0%" keyTimes="0;0.97;1" dur="${duration}" begin="click" fill="freeze" restart="never"></animate>
+    </rect>`;
+  }
+
   function createQuizCover(colors, index, label, scanline) {
     const paper = colors.paper || colors.background;
     const tint = scanline ? colors.secondary || colors.accent : colors.teal || colors.accent;
@@ -551,9 +662,7 @@
     const icon = isHint
       ? '<path d="M9 16.5c0-2.3-3-3.1-3-6.5a6 6 0 1 1 12 0c0 3.4-3 4.2-3 6.5M9 17h6m-5.2 3h4.4M12 1v1M3 4l1.2 1.2M21 4l-1.2 1.2"></path>'
       : '<rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2.5"></path>';
-    const hotspot = `<rect class="wx-quiz-hit" y="-28%" width="100%" height="156%" fill="transparent" style="pointer-events:all;cursor:pointer;">
-      <animate attributeName="width" values="100%;100%;0%" keyTimes="0;0.97;1" dur="${duration}" begin="click" fill="freeze" restart="never"></animate>
-    </rect>`;
+    const hotspot = createQuizHotspot(duration, 'y="-28%" width="100%" height="156%"');
     const feedback = scanline ? `<g opacity="0">
       <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.77;1" dur="0.64s" begin="click" fill="freeze" restart="never"></animate>
       <g>
@@ -633,6 +742,76 @@
           quote.style.minHeight = "105px";
           panel.insertAdjacentHTML("beforeend", createQuizCover(colors, index + 1, label, scanline));
         }
+      }
+    });
+  }
+
+  function createDisclosureCover(colors, kind, index, mascot) {
+    const { tapLabel, icon } = disclosureKinds[kind];
+    const tint = mascot || kind === "highlight" ? colors.secondary || colors.accent : colors.accent;
+    const surface = kind === "highlight" ? colors.soft || colors.panel : colors.panel;
+    const paper = colors.paper || colors.background;
+    const duration = "0.45s";
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="wx-quiz-trigger wx-disclosure-trigger" width="100%" height="100%" role="button" tabindex="0" aria-label="第 ${index} 张卡片，${tapLabel}" style="position:absolute;top:0;left:0;z-index:1;display:block;pointer-events:none;">
+      <g opacity="1">
+        <rect width="100%" height="100%" fill="${paper}"></rect>
+        <rect x="0.5%" y="1%" width="99%" height="98%" rx="8" fill="${surface}" stroke="${colors.line}"></rect>
+        <svg x="17" y="50%" width="31" height="31" transform="translate(0 -15.5)" viewBox="0 0 31 31" overflow="visible">
+          <circle cx="15.5" cy="15.5" r="15" fill="${paper}" stroke="${tint}" opacity="0.9"></circle>
+          <g transform="translate(6 6) scale(.8)" fill="none" stroke="${colors.accent}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
+        </svg>
+        <text x="58" y="50%" dy=".35em" fill="${colors.accent}" font-size="15" font-weight="700">${tapLabel}</text>
+        <svg x="100%" y="50%" width="18" height="18" transform="translate(-37 -9)" viewBox="0 0 18 18" overflow="visible">
+          <path d="m3 6 6 6 6-6" fill="none" stroke="${colors.accent}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        ${createQuizHotspot(duration, 'width="100%" height="100%"')}
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -12" keyTimes="0;0.25;1" dur="${duration}" begin="click" fill="freeze" restart="never"></animateTransform>
+        <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.25;1" dur="${duration}" begin="click" fill="freeze" restart="never"></animate>
+      </g>
+    </svg>`;
+  }
+
+  function addDisclosures(disclosures, colors, staticMode, mascot) {
+    disclosures.forEach(({ kind, question, questionMarker, answer, answerMarker }, index) => {
+      const { title, answerLabel } = disclosureKinds[kind];
+      const paper = colors.paper || colors.background;
+      removeQuizMarker(question, questionMarker);
+      removeQuizMarker(answer, answerMarker);
+
+      const card = document.createElement("section");
+      card.className = `wx-disclosure wx-disclosure-${kind}`;
+      card.style.cssText = `box-sizing:border-box;margin:17px 0 22px;padding:13px;border:1px solid ${colors.line};border-radius:10px;background-color:${paper};`;
+      question.before(card);
+      card.append(question);
+
+      const lead = document.createElement("strong");
+      lead.textContent = title;
+      lead.style.cssText = `display:inline-block;margin:0 0 5px;font-size:12px;line-height:1.5;color:${colors.accent};`;
+      if (kind === "highlight") {
+        card.style.borderTop = `3px solid ${colors.secondary || colors.accent}`;
+        lead.style.cssText += `;padding:1px 6px;border-radius:4px;background-color:${colors.soft || colors.panel};`;
+      }
+      question.classList.add("wx-disclosure-question");
+      question.style.cssText = "box-sizing:border-box;margin:0 0 10px;padding:0 2px;border:0;background-color:transparent;";
+      question.prepend(lead);
+
+      const panel = document.createElement("section");
+      panel.className = "wx-disclosure-panel";
+      panel.style.cssText = "position:relative;overflow:hidden;border-radius:8px;";
+      card.append(panel);
+      panel.append(answer);
+
+      const label = document.createElement("strong");
+      label.textContent = answerLabel;
+      label.style.cssText = lead.style.cssText;
+      answer.classList.add("wx-disclosure-answer");
+      answer.style.cssText = `box-sizing:border-box;margin:0;padding:10px 12px;border:1px solid ${colors.line};border-radius:8px;background-color:${paper};`;
+      answer.prepend(label);
+
+      if (!staticMode) {
+        answer.style.minHeight = "66px";
+        panel.insertAdjacentHTML("beforeend", createDisclosureCover(colors, kind, index + 1, mascot));
       }
     });
   }
@@ -784,9 +963,16 @@
 
     const localReferences = normalizeImages(article, localImages);
     const plain = plainText(article).replace(/^\n+|\n+$/g, "");
-    const flow = findFlow(article, themeKey === "gridBlue");
+    const explicitFlow = findFlow(article, true);
+    const timeline = findTimeline(article, explicitFlow?.block);
+    const flow = explicitFlow || (themeKey !== "gridBlue" ? findFlow(article, false, timeline?.block) : null);
     const quizzes = findQuizzes(article);
+    const disclosures = findDisclosures(article);
     const quizQuotes = new Set(quizzes.flatMap(({ clue, hint, answer }) => hint ? [clue, hint, answer] : [clue, answer]));
+    for (const { question, answer } of disclosures) {
+      quizQuotes.add(question);
+      quizQuotes.add(answer);
+    }
     const notes = theme.boyIllustrations ? findBoyNotes(article, quizQuotes) : new Map();
     const quote = findTroubleshootingQuote(article, quizQuotes, notes);
     if (flow) addFlow(flow, colors, staticMode);
@@ -796,6 +982,8 @@
     if (theme.boyIllustrations) addBoyIllustrations(article, quote, quizzes, quizQuotes, notes);
     applyTheme(article, theme.styles);
     addQuizzes(quizzes, colors, staticMode, theme.boyIllustrations);
+    addDisclosures(disclosures, colors, staticMode, theme.boyIllustrations);
+    if (timeline) addTimeline(timeline, colors, staticMode);
 
     if (flow && theme.boyIllustrations) addRoleSteps(flow, colors, staticMode);
     else if (flow && !staticMode) addStepSwipe(flow, colors);
@@ -811,7 +999,8 @@
       effects: {
         flow: Boolean(flow && !staticMode),
         reveal: Boolean(quote && !staticMode),
-        swipe: Boolean(!staticMode && (flow || comparisons || imageSwipes)),
+        swipe: Boolean(!staticMode && (flow || timeline || comparisons || imageSwipes)),
+        disclosure: !staticMode && disclosures.length > 0,
         comparison: !staticMode && comparisons > 0,
         comparisonCount: comparisons,
         quiz: !staticMode && quizzes.length > 0,

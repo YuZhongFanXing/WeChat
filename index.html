@@ -27,15 +27,21 @@
     <div class="workspace">
       <section id="dropZone" class="panel editor" aria-labelledby="sourceLabel">
         <div class="panel-header">
-          <h1 id="sourceLabel"><label for="source">Markdown 原稿</label></h1>
+          <div class="editor-heading">
+            <h1 id="sourceLabel"><label for="source">Markdown 原稿</label></h1>
+            <button class="button prompt-chip" type="button" id="copyPrompt" title="复制给 AI 使用的前导提示词">前导提示词</button>
+          </div>
           <div class="editor-actions">
             <button class="button text-button" type="button" id="loadSample">教程样稿</button>
             <button class="button text-button" type="button" id="loadQuiz">互动样稿</button>
+            <button class="button text-button" type="button" id="loadScenes">场景样稿</button>
             <button class="button text-button image-button" type="button" id="openImage">插入图片</button>
           </div>
           <input id="imageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
         </div>
         <p id="importStatus" class="import-status" role="status">在这里粘贴 Markdown，或拖入 .md 文件。</p>
+        <p id="promptStatus" class="status prompt-status" role="status" hidden></p>
+        <textarea id="promptFallback" class="prompt-fallback" aria-label="可手动复制的前导提示词" readonly hidden></textarea>
         <textarea id="source" aria-describedby="importStatus" spellcheck="false" placeholder="在这里粘贴 Markdown"></textarea>
         <p id="localImageStatus" class="status local-image-status" role="status" hidden></p>
         <section id="localImageTools" class="local-image-tools" aria-label="本地图片" hidden>
@@ -54,6 +60,9 @@
 &gt; 答案：浏览器打开了本地网页。</code></pre>
             </dd>
             <dt>角色提示卡</dt><dd>全栈蓝识别独立的 <code>&gt; 提示：保持窗口打开。</code>，也可把开头换成 <code>注意：</code> 或 <code>小结：</code>。</dd>
+            <dt>常见问答</dt><dd>写 <code>&gt; 问题：需要预约吗？</code>，空一行后写 <code>&gt; 回答：周末需要预约。</code>。</dd>
+            <dt>看点卡</dt><dd>写 <code>&gt; 看点：湖边晨雾</code>，空一行后写 <code>&gt; 详情：清晨沿东岸看水面。</code>。</dd>
+            <dt>时间线</dt><dd>在 <code>## 时间线</code> 或 <code>## 里程碑</code> 下写 2–8 项列表。每项用粗体时间或阶段开头，例如 <code>- **清晨** 从湖边出发。</code>。</dd>
             <dt>流程分镜</dt><dd>全栈蓝把 <code>## 流程演示</code> 下的 3–5 项编号步骤排成分镜。
               想给某一步配图，在步骤内另起一段插入图片。图片行缩进到与列表正文对齐。
             </dd>
