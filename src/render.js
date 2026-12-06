@@ -139,10 +139,25 @@
     if (!paragraph.textContent.trim() && !paragraph.querySelector("img")) paragraph.remove();
   }
 
-  function normalizeImages(article) {
+  function localImageDataUrl(source, localImages) {
+    if (!/^#wx-local-image-[A-Za-z0-9_-]+$/.test(source)) return null;
+
+    const dataUrl = localImages.get(source)?.dataUrl;
+    if (typeof dataUrl !== "string") return null;
+    const match = /^data:image\/(?:png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUrl);
+    if (!match || match[0].length !== dataUrl.length || match[1].length % 4 !== 0) return null;
+    return dataUrl;
+  }
+
+  function normalizeImages(article, localImages) {
+    const localReferences = new Map();
     for (const image of article.querySelectorAll("img")) {
       const source = image.getAttribute("src") || "";
-      if (!/^https:\/\//i.test(source)) {
+      const dataUrl = localImageDataUrl(source, localImages);
+      if (dataUrl) {
+        image.setAttribute("src", dataUrl);
+        localReferences.set(image, source);
+      } else if (!/^https:\/\//i.test(source)) {
         image.replaceWith(document.createTextNode(image.getAttribute("alt") || ""));
         continue;
       }
@@ -168,6 +183,7 @@
       }
       paragraph.replaceWith(figures);
     }
+    return localReferences;
   }
 
   function makeSwipeSection(label, count, colors) {
@@ -751,7 +767,7 @@
     }
   }
 
-  window.renderArticle = function renderArticle(markdown, themeKey, staticMode = false) {
+  window.renderArticle = function renderArticle(markdown, themeKey, staticMode = false, localImages = new Map()) {
     const themes = window.articleThemes;
     const theme = themes[themeKey] || Object.values(themes)[0];
     const colors = { ...basicColors, ...theme.colors };
@@ -766,7 +782,7 @@
     const title = titleHeading ? normalizedText(titleHeading.textContent) : "";
     if (title) titleHeading.remove();
 
-    normalizeImages(article);
+    const localReferences = normalizeImages(article, localImages);
     const plain = plainText(article).replace(/^\n+|\n+$/g, "");
     const flow = findFlow(article, themeKey === "gridBlue");
     const quizzes = findQuizzes(article);
@@ -785,6 +801,8 @@
     else if (flow && !staticMode) addStepSwipe(flow, colors);
     const comparisons = addImageComparisons(article, colors, staticMode);
     const imageSwipes = staticMode ? 0 : addImageSwipes(article, colors);
+    const images = Array.from(article.querySelectorAll("img"));
+    const localImageIds = images.map((image) => localReferences.get(image)).filter(Boolean);
 
     return {
       title,
@@ -799,7 +817,9 @@
         quiz: !staticMode && quizzes.length > 0,
         quizCount: quizzes.length
       },
-      externalImageCount: article.querySelectorAll("img").length
+      localImages: Array.from(new Set(localImageIds)),
+      localImageCount: localImageIds.length,
+      externalImageCount: images.length - localImageIds.length
     };
   };
 })();

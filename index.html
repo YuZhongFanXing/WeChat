@@ -26,9 +26,22 @@
   <main class="frame" aria-label="公众号排版工作台">
     <div class="workspace">
       <section id="dropZone" class="panel editor" aria-labelledby="sourceLabel">
-        <div class="panel-header"><h1 id="sourceLabel"><label for="source">Markdown 原稿</label></h1><div class="sample-buttons"><button class="button text-button" type="button" id="loadSample">教程样稿</button><button class="button text-button" type="button" id="loadQuiz">互动样稿</button></div></div>
+        <div class="panel-header">
+          <h1 id="sourceLabel"><label for="source">Markdown 原稿</label></h1>
+          <div class="editor-actions">
+            <button class="button text-button" type="button" id="loadSample">教程样稿</button>
+            <button class="button text-button" type="button" id="loadQuiz">互动样稿</button>
+            <button class="button text-button image-button" type="button" id="openImage">插入图片</button>
+          </div>
+          <input id="imageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+        </div>
         <p id="importStatus" class="import-status" role="status">在这里粘贴 Markdown，或拖入 .md 文件。</p>
         <textarea id="source" aria-describedby="importStatus" spellcheck="false" placeholder="在这里粘贴 Markdown"></textarea>
+        <p id="localImageStatus" class="status local-image-status" role="status" hidden></p>
+        <section id="localImageTools" class="local-image-tools" aria-label="本地图片" hidden>
+          <p>图片保留在当前标签页。刷新或关闭后，需重新选择图片。</p>
+          <div id="localImageList" class="local-image-list"></div>
+        </section>
         <details class="syntax-help">
           <summary>互动写法</summary>
           <dl>
@@ -42,7 +55,7 @@
             </dd>
             <dt>角色提示卡</dt><dd>全栈蓝识别独立的 <code>&gt; 提示：保持窗口打开。</code>，也可把开头换成 <code>注意：</code> 或 <code>小结：</code>。</dd>
             <dt>流程分镜</dt><dd>全栈蓝把 <code>## 流程演示</code> 下的 3–5 项编号步骤排成分镜。
-              想给某一步配图，在步骤内另起一段写 <code>![图注](图片的 HTTPS 地址)</code>。图片行缩进到与列表正文对齐。
+              想给某一步配图，在步骤内另起一段插入图片。图片行缩进到与列表正文对齐。
             </dd>
           </dl>
         </details>
