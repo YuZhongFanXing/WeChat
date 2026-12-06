@@ -61,7 +61,7 @@
 
   function stepText(item) {
     const label = item.cloneNode(true);
-    label.querySelectorAll("ol, ul, pre, blockquote").forEach((block) => block.remove());
+    label.querySelectorAll("ol, ul, pre, blockquote, figure").forEach((block) => block.remove());
     const paragraph = label.firstElementChild;
     return normalizedText((paragraph?.tagName === "P" ? paragraph : label).textContent);
   }
@@ -206,43 +206,128 @@
     }
   }
 
+  function drawRoleStepScene(scene, pose, colors) {
+    const paper = colors.background;
+    const soft = colors.soft || colors.panel;
+    const bright = colors.secondary || colors.accent;
+    const dark = colors.codeBackground || colors.ink;
+    const warm = "#F6BA61";
+    const mint = "#69CDB9";
+    const art = {
+      coding: `
+        <path d="M99 82q11-3 18-15t17-15" stroke="${bright}" stroke-width="1.4" stroke-dasharray="2 5" fill="none"></path>
+        <path d="M147 33l14-7h50l17 13v44h-81z" fill="${paper}" stroke="${colors.line}" stroke-width="1.5"></path>
+        <path d="M211 26v13h17M161 47h45m-45 8h31m-31 8h43" fill="none" stroke="${bright}" stroke-width="1.4"></path>
+        <path d="M132 58h27l8 7h65v30h-100z" fill="${colors.panel}" stroke="${colors.accent}" stroke-width="1.5"></path>
+        <path d="M134 73h99l-8 25h-82z" fill="${bright}" stroke="${colors.accent}" stroke-width="1.4"></path>
+        <path d="M176 85h15m13-65 2-6m10 9 8-4" fill="none" stroke="${paper}" stroke-width="2"></path>
+        <circle cx="126" cy="46" r="2.8" fill="${warm}"></circle>`,
+      thinking: `
+        <circle cx="110" cy="72" r="2.5" fill="${bright}"></circle>
+        <circle cx="119" cy="64" r="3.3" fill="${bright}"></circle>
+        <path d="M133 36h98a7 7 0 0 1 7 7v43a7 7 0 0 1-7 7h-98a7 7 0 0 1-7-7V43a7 7 0 0 1 7-7z" fill="${dark}" stroke="${colors.ink}" stroke-width="1.5"></path>
+        <path d="M127 49h110" fill="none" stroke="${bright}" stroke-opacity=".55"></path>
+        <circle cx="137" cy="43" r="2" fill="#FF8582"></circle>
+        <circle cx="145" cy="43" r="2" fill="${warm}"></circle>
+        <circle cx="153" cy="43" r="2" fill="${mint}"></circle>
+        <path d="M141 60l5 4-5 4m11 1h7m8-5h33m-33 12h21" fill="none" stroke="${mint}" stroke-width="1.7"></path>
+        <path d="M141 76h16m37 0h20" fill="none" stroke="${bright}" stroke-width="1.6"></path>
+        <path d="M219 18v12m-6-6h12" stroke="${bright}" stroke-width="1.6"></path>
+        <circle cx="231" cy="24" r="1.7" fill="${warm}"></circle>`,
+      idea: `
+        <path d="M103 82q9-6 19-16m11-8 14-7" fill="none" stroke="${bright}" stroke-width="1.5" stroke-dasharray="2 5"></path>
+        <path d="M149 43h80a4 4 0 0 1 4 4v42a4 4 0 0 1-4 4h-80a4 4 0 0 1-4-4V47a4 4 0 0 1 4-4z" fill="${paper}" stroke="${colors.accent}" stroke-width="1.5"></path>
+        <path d="M145 60h88m-88 17h88m-77 16v5m66-5v5" fill="none" stroke="${colors.accent}" stroke-width="1.5"></path>
+        <path d="M157 52h26m-26 17h34m-34 17h21" stroke="${bright}" stroke-width="2"></path>
+        <circle cx="212" cy="52" r="2.6" fill="${mint}"></circle>
+        <circle cx="222" cy="52" r="2.6" fill="${bright}"></circle>
+        <circle cx="212" cy="69" r="2.6" fill="${mint}"></circle>
+        <circle cx="222" cy="69" r="2.6" fill="${bright}"></circle>
+        <circle cx="212" cy="86" r="2.6" fill="${mint}"></circle>
+        <circle cx="222" cy="86" r="2.6" fill="${bright}"></circle>
+        <path d="M176 37l11-17-1 11h8l-12 13 2-7z" fill="${warm}" stroke="#D99A3A" stroke-width="1"></path>
+        <path d="M164 29l-5-4m45 5 5-4" fill="none" stroke="${warm}" stroke-width="1.6"></path>`,
+      cheer: `
+        <path d="M135 34h93a6 6 0 0 1 6 6v49a6 6 0 0 1-6 6h-93a6 6 0 0 1-6-6V40a6 6 0 0 1 6-6z" fill="${paper}" stroke="${colors.accent}" stroke-width="1.5"></path>
+        <path d="M130 47h103m-80-6h63" fill="none" stroke="${bright}" stroke-width="1.5"></path>
+        <circle cx="137" cy="41" r="1.5" fill="${warm}"></circle>
+        <circle cx="143" cy="41" r="1.5" fill="${mint}"></circle>
+        <path d="M140 57h20m-20 7h15m50 13h17m-17 6h13" fill="none" stroke="${colors.line}" stroke-width="2"></path>
+        <circle cx="182" cy="71" r="15" fill="${soft}" stroke="${bright}" stroke-width="1.5"></circle>
+        <path d="m175 71 4.5 4.5 9-9" fill="none" stroke="${colors.accent}" stroke-width="2.4"></path>
+        <path d="M115 48l-7-3m13-7-3-6m121 17 5-4m-7 29 7 3m-65-52 1-6m13 9 5-5" stroke="${warm}" stroke-width="2"></path>
+        <circle cx="234" cy="22" r="2.6" fill="${mint}"></circle>
+        <circle cx="114" cy="85" r="2.5" fill="${bright}"></circle>`,
+    };
+
+    scene.setAttribute("aria-hidden", "true");
+    scene.style.position = "relative";
+    scene.style.overflow = "hidden";
+    scene.style.minHeight = "120px";
+    scene.insertAdjacentHTML("beforeend", `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="116" viewBox="0 0 260 116" preserveAspectRatio="none" focusable="false" style="position:absolute;inset:0;width:100%;height:100%;display:block;">
+      <rect width="260" height="116" fill="${colors.panel}"></rect>
+      <path d="M4 89C41 49 94 38 138 30s86 2 118-17v103H4z" fill="${soft}"></path>
+      <path d="M6 101h247M20 111h219M42 93l-4 22m182-22 8 22" fill="none" stroke="${colors.line}" stroke-width="1"></path>
+      <g stroke-linecap="round" stroke-linejoin="round">${art[pose] || art.coding}</g>
+    </svg>`);
+
+    const boy = boyIllustration(pose, 112);
+    boy.style.cssText = "position:absolute;left:4%;bottom:0;display:block;width:44%;max-width:114px;height:auto;margin:0;";
+    scene.append(boy);
+  }
+
   function addRoleSteps(flow, colors, staticMode) {
     const { block, steps, start } = flow;
     block.classList.add("wx-role-steps");
     block.setAttribute("role", "list");
     block.style.cssText += ";box-sizing:border-box;max-width:100%;min-width:0;margin:16px 0 22px;padding:0;";
     if (!staticMode) {
-      const section = makeSwipeSection("左右滑动查看步骤", steps.length, colors);
+      const section = makeSwipeSection("左右滑动查看分镜", steps.length, colors);
       block.before(section);
       section.append(block);
       enableSwipe(block, steps);
+      block.style.scrollSnapType = "x mandatory";
+      block.style.scrollPaddingInline = "1px";
+      steps.at(-1).style.marginRight = "18%";
     }
 
     const poses = ["coding", "thinking", "idea", "thinking"].slice(0, steps.length - 1);
     poses.push("cheer");
     steps.forEach((step, index) => {
       step.classList.add("wx-role-step");
-      step.style.cssText += `;box-sizing:border-box;min-width:0;list-style:none;padding:0 13px 12px;
-        border:1px solid ${colors.line};border-radius:11px;background-color:${colors.background};
-        box-shadow:0 2px 0 ${colors.line};overflow-wrap:anywhere;`;
+      step.style.cssText += `;box-sizing:border-box;min-width:0;max-width:none;list-style:none;padding:0;
+        border:1px solid ${colors.line};border-radius:10px;background-color:${colors.background};
+        box-shadow:0 2px 0 ${colors.line};overflow-wrap:anywhere;scroll-snap-stop:always;`;
       if (staticMode) step.style.margin = "0 0 12px";
-
-      const scene = document.createElement("section");
-      scene.className = "wx-role-step-scene";
-      scene.style.cssText = `box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
-        min-height:76px;margin:0 -13px 10px;padding:0 12px;border-bottom:1px solid ${colors.line};
-        border-radius:10px 10px 0 0;background-color:${colors.panel};
-        background-image:repeating-linear-gradient(135deg,transparent 0 8px,${colors.line} 8px 9px);`;
 
       const number = document.createElement("strong");
       number.textContent = `第 ${start + index} 步`;
-      number.style.cssText = `display:inline-block;padding:4px 9px;border:1px solid ${colors.accent};
-        border-bottom-width:3px;border-radius:5px;background-color:${colors.accent};
-        color:${colors.background};font-size:13px;line-height:1.35;`;
-      const boy = boyIllustration(poses[index], 74);
-      boy.style.cssText = "display:block;width:74px;max-width:38%;height:auto;margin:0;";
-      scene.append(number, boy);
-      step.prepend(scene);
+      number.style.cssText = `display:block;padding:7px 13px;background-color:#F7FBFD;border-radius:9px 9px 0 0;
+        border-bottom:1px solid ${colors.line};color:${colors.accent};font-size:13px;line-height:1.4;`;
+
+      const scene = document.createElement("section");
+      scene.className = "wx-role-step-scene";
+      scene.style.cssText = `box-sizing:border-box;border-bottom:1px solid ${colors.line};
+        background-color:${colors.panel};`;
+
+      const screenshot = step.querySelector(":scope > figure.wx-image");
+      if (screenshot) {
+        scene.classList.add("wx-role-step-custom");
+        screenshot.style.margin = "0";
+        screenshot.style.padding = "10px 11px";
+        const image = screenshot.querySelector("img");
+        image.style.cssText += ";display:block;width:100%;height:auto;border-radius:5px;box-shadow:none;";
+        scene.append(screenshot);
+      } else {
+        drawRoleStepScene(scene, poses[index], colors);
+      }
+
+      const body = document.createElement("section");
+      body.className = "wx-role-step-body";
+      body.style.cssText = "box-sizing:border-box;min-width:0;padding:11px 13px 13px;";
+      body.append(...step.childNodes);
+      if (body.lastElementChild?.matches("p")) body.lastElementChild.style.marginBottom = "0";
+      step.append(number, scene, body);
     });
   }
 

@@ -38,6 +38,8 @@
     byId('articleHeading').hidden = !current.title;
     copyTitle.hidden = !current.title;
     preview.innerHTML = current.html;
+    const storyboard = preview.querySelector('.wx-role-steps');
+    if (storyboard) (storyboard.closest('.wx-swipe') || storyboard).id = 'storyboard';
     if (location.protocol === 'file:') {
       for (const image of preview.querySelectorAll('img')) {
         const bundled = image.src.match(/^https:\/\/yuzhongfanxing\.github\.io\/WeChat\/assets\/(preview-(?:before|after)|quiz-(?:clue|answer)|boy-(?:coding|idea|thinking|cheer))\.png$/);
@@ -199,4 +201,7 @@
   byId('loadQuiz').addEventListener('click', () => loadSample(true));
   staticMode.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
   loadSample(new URLSearchParams(location.search).get('sample') === 'interactive');
+  if (location.hash === '#storyboard') {
+    window.addEventListener('load', () => byId('storyboard')?.scrollIntoView(), { once: true });
+  }
 })();
